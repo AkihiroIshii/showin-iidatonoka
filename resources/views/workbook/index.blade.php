@@ -30,6 +30,9 @@
                     <div class="px-6 w-32 shirink-0 font-bold">種別</div>
                     <div class="flex flex-wrap gap-x-4 gap-y-2">
                         <label>
+                            <input type="radio" name="eng_type" value="単熟語" checked> 単熟語
+                        </label>
+                        <label>
                             <input type="radio" name="eng_type" value="並び替え" checked> 並び替え
                         </label>
                         <label>

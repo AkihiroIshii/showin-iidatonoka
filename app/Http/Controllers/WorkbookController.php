@@ -74,6 +74,11 @@ class WorkbookController extends Controller
         // 問題集に存在する英語の単元を、種別(q_type)ごとに取得
         $wb_units_qtype['eng_order'] = $workbooks
             ->where('subject','英語')
+            ->where('q_type','単熟語')
+            ->unique('unit')
+            ->pluck('unit');
+        $wb_units_qtype['eng_order'] = $workbooks
+            ->where('subject','英語')
             ->where('q_type','並び替え')
             ->unique('unit')
             ->pluck('unit');
@@ -150,7 +155,6 @@ class WorkbookController extends Controller
             ->where('field','古文')
             ->whereIn('logical_name', $wb_units)
             ->get();
-
         // 単元テーブル(units)から、問題集に存在する学年のみ、物理名＆論理名を取得
         $grades['eng'] = Grade::query()
             ->whereIn('physical_name', $wb_grades['eng'])
@@ -276,8 +280,23 @@ class WorkbookController extends Controller
                 //     }
                 // }
                 
-                // 並び替え
+                // 単熟語
                 if ($request->input('target') == 'eng_order_unit') {
+                    // 問題集に存在する英語の単元についてのみ、workbook画面で選択された単元を確認。
+                    foreach ($wb_unit_sets['eng'] as $eng_unit) {
+                        if ($request->boolean('order_' . $eng_unit->physical_name)) {
+                            // チェックされている単元の論理名（be動詞など）を配列に格納
+                            $units[] = $eng_unit->logical_name;
+                        }
+                    }
+                    $workbooks = $workbooks
+                        ->where('subject','英語')
+                        ->where('q_type', '単熟語')
+                        ->when(count($units) > 0, function ($query) use ($units) {
+                            $query->whereIn('unit', $units);
+                        });
+                // 並び替え
+                } elseif ($request->input('target') == 'eng_order_unit') {
                     // 問題集に存在する英語の単元についてのみ、workbook画面で選択された単元を確認。
                     foreach ($wb_unit_sets['eng'] as $eng_unit) {
                         if ($request->boolean('order_' . $eng_unit->physical_name)) {
