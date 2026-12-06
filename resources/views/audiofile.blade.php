@@ -16,7 +16,7 @@
                         <th style="position:sticky;top:0;background-color:white;" class="border border-slate-300 px-4">ファイル名</th>
                     </tr>
                     @php
-                        $numbers = ['2','3','4','5'];
+                        $numbers = ['2','3','4','5','6'];
                     @endphp
                     @foreach($numbers as $number)
                         <tr>
