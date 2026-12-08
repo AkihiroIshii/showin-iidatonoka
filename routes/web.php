@@ -612,6 +612,8 @@ Route::get('workbook/humidity', [WorkbookController::class, 'humidity'])
 ->middleware(['auth', 'verified'])->name('workbook.humidity');
 Route::get('workbook/electric_circuit', [WorkbookController::class, 'electric_circuit'])
 ->middleware(['auth', 'verified'])->name('workbook.electric_circuit');
+Route::get('workbook/heat_to_water', [WorkbookController::class, 'heat_to_water'])
+->middleware(['auth', 'verified'])->name('workbook.heat_to_water');
 Route::get('workbook/sci_proportional_quantity', [WorkbookController::class, 'sci_proportional_quantity'])
 ->middleware(['auth', 'verified'])->name('workbook.sci_proportional_quantity');
 Route::get('workbook/heredity', [WorkbookController::class, 'heredity'])

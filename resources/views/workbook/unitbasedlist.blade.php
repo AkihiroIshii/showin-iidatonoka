@@ -667,6 +667,9 @@
                                 <x-button-link color="green">
                                     <a href="{{route('workbook.electric_circuit')}}">電気回路</a>
                                 </x-button-link>
+                                <x-button-link color="green">
+                                    <a href="{{route('workbook.heat_to_water')}}">電熱線と水温上昇</a>
+                                </x-button-link>
                             </div>
                         </x-td>
                         <x-td class="font-bold">

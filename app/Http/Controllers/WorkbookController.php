@@ -11084,13 +11084,16 @@ class WorkbookController extends Controller
     // 入試　問３
     public function math_entrance_exam_3() {
         $unitname = "問３";
-        $idx = rand(0, 1);
+        $idx = rand(0, 2);
         switch ($idx) {
             case 0:
                 $result = $this->get_quadratic_function_application01(); // 交点と三角形の面積
                 break;
             case 1:
                 $result = $this->get_invpro_and_linear_function();  // 反比例と一次関数
+                break;
+            case 2:
+                $result = $this->get_coordinate_on_graph();  // グラフ上の点の座標
                 break;
         }
         $question = $result['question'];
@@ -16707,6 +16710,180 @@ class WorkbookController extends Controller
         $subject = "custom";    // カスタムの選択ができることを blade に伝える。
         $unitname = "電気回路";
         return view('workbook.unit_template', compact('unitname','question','subject','flags','plot_par_q','plot_con_q'));
+    }
+
+    // 電熱線と水温上昇
+    public function heat_to_water(Request $request) {
+        $i1 = 0.2 * rand(1, 3);
+        $r1 = 10 * rand(1, 2);
+        if ( is_float($i1) && is_float($r1) ){
+            $r1 = rand(1, 5);   // I,R がともに小数だと V が細かくなるため、R だけ整数にする。
+        }
+        $v1 = $r1 * $i1;
+        $w1 = $v1 * $i1;
+        $tm = rand(3, 10);
+        $ts = $tm * 60;
+        $m1 = 40 * rand(2, 5);  // 水の体積(cm^3)
+        $q1 = $w1 * $ts;
+        $dT = round($q1 / (4.2 * $m1), 1); // 水の上昇温度
+
+        // 電気ケトル問題
+        $w2 = 900 + 100 * rand(0, 3);
+        $m2 = 500 + 50 * rand(0, 2);
+        $tm2 = rand(1, 2);
+        $ts2 = $tm2 * 60;
+        $Q1 = $w2 * $ts2;   // 電気ケトルが消費した熱量Q1
+        // $dT2 = 10 + 10 * rand(0, 2); // 水の上昇温度（℃）
+        $dT2_80 = $Q1 / (4.2 * $m2) * 0.8; // 水の上昇温度の参考値（℃）：Q2/Q1 が 80% のとき
+        $dT2 = floor($dT2_80 * 0.1) * 10; // 水の上昇温度（℃）
+        $Q2 = 4.2 * $m2 * $dT2;
+        $rate = round(($Q2 / $Q1) * 100, 1); // 電気ケトルが消費した熱量Q1に対する、水が得た熱量Q2の割合（％）
+        // $rate = 80 + 10 * rand(0, 1); // 電気ケトルが消費した熱量Q1に対する、水が得た熱量Q2の割合（％）
+        // $dT2 = $rate * $w2 * $ts2 / (100 * 4.2 * $m2);   // 水の上昇温度
+        $Tl = 5 * rand(2, 5);
+        $Th = $Tl + $dT2;
+
+        /***** 問題によって図を作成 *****/
+        // グラフ描画用
+        $vb_width = 200;    //viewportの大きさ
+        $vb_height = 300;
+        $margin = 50;
+        $plot_width = ($vb_width - 2 * $margin);
+        $plot_height = ($vb_height - 2 * $margin);
+
+        $plot_par_q = [
+            'width' => $vb_width,
+            'height' => $vb_height,
+        ];
+
+        // 回路図共通部品の定義
+        $plot_con_q_common = "
+            <defs>
+                <!-- 電流の矢印 -->
+                <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\"
+                    markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"black\"/>
+                </marker>
+                <!-- 抵抗のパーツ w:60,h:30-->
+                <g id=\"resistor\"
+                fill=\"white\"
+                stroke=\"black\"
+                stroke-width=\"2\">
+                    <rect x=\"0\" y=\"5\" width=\"60\" height=\"20\"/>
+                </g>
+                <!-- 電源のパーツ w:10,h:30-->
+                <g id=\"power\" fill=\"white\">
+                    <rect x=\"0\" y=\"0\" width=\"10\" height=\"30\" fill=\"white\" />
+                    <line x1=\"0\" y1=\"5\" x2=\"0\" y2=\"25\" stroke=\"black\" stroke-width=\"2\"/>
+                    <line x1=\"10\" y1=\"0\" x2=\"10\" y2=\"30\" stroke=\"black\" stroke-width=\"2\"/>
+                </g>
+                <!-- 電流計のパーツ w:10,h:30-->
+                <g id=\"ammeter\" fill=\"white\">
+                    <circle cx=\"0\" cy=\"0\" r=\"10\" fill=\"white\" stroke=\"black\"/>
+                    <text x=\"0\" y=\"0\" font-weight=\"bold\" font-size=\"20\" >A</text>
+                </g>
+                <!-- 電圧計のパーツ w:10,h:30-->
+                <g id=\"voltmeter\" fill=\"white\">
+                    <text x=\"" . $vb_width * (7/10) - 5 . "\" y=\"" . $margin - 20 . "\" font-weight=\"bold\" font-size=\"20\" >A</text>
+                </g>
+            </defs>
+            ";
+
+        // 回路
+        $plot_con_q = $plot_con_q_common . "
+            <!-- 回路図 -->
+            <rect x=\"{$margin}\" y=\"{$margin}\" width=\"{$plot_width}\" height=\"{$plot_height}\" stroke=\"black\" stroke-width=\"2\" fill=\"none\"/>
+            <!-- 電源 -->
+            <use href=\"#power\" x=\"" . ($vb_width / 2) - 5 . "\" y=\"" . $margin - 15 . "\"/>
+            <!-- 電熱線 -->
+            <use href=\"#resistor\" x=\"" . $vb_width * (1/2) - 30 . "\" y=\"" . $vb_height - $margin - 15 . "\"/>
+            <text x=\"" . $vb_width * (1/2) - 10 . "\" y=\"" . $vb_height - $margin - 20 . "\" font-weight=\"bold\" font-size=\"20\" text-anchor=\"middle\">
+                電熱線
+            </text>
+            <!-- ビーカー -->
+            <path
+                d=\"M" . $margin / 2 . " " . $margin + $plot_height / 2 . 
+                    " L " . $margin / 2 . " ". $margin * (3/2) + $plot_height . 
+                    " L " . $margin * (3/2) + $plot_width . " " . $margin * (3/2) + $plot_height . 
+                    " L " . $margin * (3/2) + $plot_width . " " . $margin + $plot_height / 2 . 
+                    "\" stroke=\"black\" stroke-width=\"2\" fill=\"none\"/>
+            <rect x=\"" . $margin / 2 . "\" y=\"" . $margin * (3/2) + $plot_height / 2 . "\" width=\"" . $margin + $plot_width . "\" height=\"" . $plot_height / 2 . "\" stroke=\"none\" stroke-width=\"2\" fill=\"blue\" fill-opacity=\"0.2\"/>
+        ";
+
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）
+        $questions = [
+            [
+                'q_type' => 7,
+                'q' => "<div class=\"leading-[2]\">
+                            <p>下図のようにビーカーに水 {$m1} ㎤ を入れ、そこに電熱線を入れて電流を {$tm} 分間流した。</p>
+                            <p>電源の電圧は {$v1} V、電流は {$i1} A で一定であるとき、電熱線で消費される熱量を求めなさい。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "{$q1}\,\mathrm{J}",
+                'e_type' => 3,
+                'e' => "<div class=\"leading-[2]\">
+                            <p>\(W = VI\) より、電力は {$v1} × {$i1} = {$w1} W。この電力を {$tm} 分間（＝{$ts}秒間）消費したので、</p>
+                            <p>電熱線では \(Q = Wt\) = {$w1} × {$ts} = <span class=\"underline\">{$q1} J の熱量が生じる</span>。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 7,
+                'q' => "<div class=\"leading-[2]\">
+                            <p>下図のようにビーカーに水 {$m1} ㎤ を入れ、そこに電熱線を入れて電流を {$tm} 分間流した。</p>
+                            <p>電源の電圧は {$v1} V、電流は {$i1} A で一定であるとき、水温は何度上昇するか。</p>
+                            <p>ただし、水の密度は 1 g/㎤、水 1 g を 1 ℃ 上昇させるために必要な熱量を 4.2 J とし、</p>
+                            <p>生じた熱はすべて水温上昇に使われるものとする。</p>
+                            <p>また、割り切れないときは小数点以下第１位までの値で答えなさい。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "{$dT}\,℃",
+                'e_type' => 3,
+                'e' => "<div class=\"leading-[2]\">
+                            <p>\(W = VI\) より、電力は {$v1} × {$i1} = {$w1} W。この電力を {$tm} 分間（＝{$ts}秒間）消費したので、</p>
+                            <p>電熱線では \(Q = Wt\) = {$w1} × {$ts} = <span class=\"underline\">{$q1} J の熱量が生じる</span>。さて、水の密度は 1 g/㎤ なので、</p>
+                            <p>水 {$m1} ㎤ は {$m1} g である。水 1 g を 1 ℃ 上昇させるために必要な熱量は 4.2 J なので、</p>
+                            <p>水 {$m1} g を 1 ℃ 上昇させるためには 4.2 [J/g・℃] × {$m1} [g] = " . 4.2 * $m1 . " [J/℃] の熱量が必要である。</p>
+                            <p>よって、水 {$m1} g を T ℃ 上昇させるためには、" . 4.2 * $m1 . " T [J] の熱量が必要である。</p>
+                            <p>電熱線から生じた熱量は{$q1} J なので、" . 4.2 * $m1 . " T = {$q1} を解いて、T = {$dT} ℃.</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "<div class=\"leading-[2] mt-4\">
+                            <p>{$w2} W の電気ケトルで水 {$m2} ㎤ で {$tm} 分間温めると、水温が {$Tl} ℃ から {$Th} ℃ まで上昇した。</p>
+                            <p>このとき、水が得た熱量は、電気ケトルが消費した熱量の何％か。</p>
+                            <p>ただし、水の密度は 1 g/㎤、水 1 g を 1 ℃ 上昇させるために必要な熱量を 4.2 J とする。</p>
+                            <p>また、割り切れないときは小数点以下第１位までの値で答えなさい。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "{$rate}\,\mathrm{\%}",
+                'e_type' => 3,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"bg-green-200\">電気ケトルが消費した熱量を \(Q_1\,\mathrm{[J]}\)</span> とする。{$w2} W の電気ケトルが {$tm2} 分間（＝{$ts2}秒間）で</p>
+                            <p>
+                                消費する電力は、<span class=\"bg-green-200\">\(Q_1 = Wt = {$w2} \\times {$ts2} = " . $w2 * $ts2 . "\,\mathrm{J}\)</span>。
+                                次に、<span class=\"bg-blue-200\">水が得た熱量を \(Q_2\,\mathrm{[J]}\)</span> とする。
+                            </p>
+                            <p>水の密度は 1 g/㎤ なので、水 {$m2} ㎤ は {$m2} g である。水 1 g を 1 ℃ 上昇させるために必要な熱量は 4.2 J なので、</p>
+                            <p>水 {$m2} g を 1 ℃ 上昇させるためには 4.2 [J/g・℃] × {$m2} [g] = " . 4.2 * $m2 . " [J/℃] の熱量が必要である。</p>
+                            <p>よって、水 {$m2} g を {$Tl} ℃ から {$Th} ℃ まで（{$dT2} ℃）上昇させるために必要な熱量は、</p>
+                            <p>
+                                <span class=\"bg-blue-200\">\(Q_2 = " . 4.2 * $m2 . " \\times {$dT2} = " . 4.2 * $m2 * $dT2 . "\,\mathrm{J}\)</span> である。
+                                これより、\(Q_2\) の \(Q_1\) に対する割合（％）は、
+                            </p>
+                            $$
+                                \\frac{\,Q_2\,}{Q_1} \\times 100
+                                = \\frac{\,{$Q2}\,}{\,{$Q1}\,} \\times 100
+                                = {$rate}\,\mathrm{\%}
+                            $$
+                        </div>",
+            ],
+        ];
+        $q_index = rand(0,count($questions)-1);
+        $question = $questions[$q_index];
+        $unitname = "電熱線と水温上昇";
+        return view('workbook.unit_template', compact('unitname','question','plot_par_q','plot_con_q'));
     }
 
     // 比例する量（理科）
