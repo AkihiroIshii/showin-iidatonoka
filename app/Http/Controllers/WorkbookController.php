@@ -536,12 +536,15 @@ class WorkbookController extends Controller
 
         }
 
+        // 該当件数を取得
+        $num_hit = $workbooks->count();
+
         // ランダムに10問取得
         $workbooks = $workbooks
             ->inRandomOrder()
             ->take(10)
             ->get();
-        return view('workbook.summary_list', compact('workbooks','units'));
+        return view('workbook.summary_list', compact('num_hit','workbooks','units'));
     }
 
     public function unitbasedlist(User $user) {
