@@ -332,6 +332,9 @@
                                     <a href="{{route('workbook.domain_quadratic_function')}}">二次関数（変域）</a>
                                 </x-button-link>
                                 <x-button-link>
+                                    <a href="{{route('workbook.coordinate_on_graph')}}">グラフ上の点の座標</a>
+                                </x-button-link>
+                                <x-button-link>
                                     <a href="{{route('workbook.quadratic_function_application01')}}">☆交点と三角形の面積</a>
                                 </x-button-link>
                                 <x-button-link>

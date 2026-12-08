@@ -9512,6 +9512,176 @@ class WorkbookController extends Controller
         return view('workbook.unit_template', compact('unitname','question','plot_par_e','plot_con_e'));
     }
 
+    // グラフ上の点の座標
+    public function coordinate_on_graph() {
+        $unitname = "グラフ上の点の座標";
+        $result = $this->get_coordinate_on_graph();
+        $question = $result['question'];
+        $plot_par_e = $result['plot_par_e'];
+        $plot_con_e = $result['plot_con_e'];
+        return view('workbook.unit_template', compact('unitname','question','plot_par_e','plot_con_e'));
+    }
+    public function get_coordinate_on_graph() {
+        /***** 関数生成 ******/
+        // y=ax^2, y=cx+d, x=p
+        $a = (-1)**rand(1,2) * rand(1,4);
+        $c = (-1)**rand(1,2) * rand(1,4);
+        $d = (-1)**rand(1,2) * rand(1,4);
+        $p = (-1)**rand(1,2) * rand(1,4);
+
+        // 点A：x=p と y=cx+d の交点
+        $Ax = $p;
+        $Ay = $c * $p + $d;
+
+        // 点B：x=p と y=ax^2 の交点
+        do {
+            $Bx = $p;
+            $By = $a * $p**2;
+        } while ($By == $Ay);
+
+        $m_str = "y = " . $this->fracnum_to_str($c, 1, "x", 1) . $this->add_plus($d);
+        $n_str = "y = " . $this->fracnum_to_str($a, 1, "x^2", 1);
+
+        /***** グラフ描画用パラメータ *****/
+        $x_min = -8;
+        $x_max = 8;
+        $y_min = min([0, $By, $c*$x_min + $d, $c*$x_max + $d]) - 3;
+        $y_max = max([0, $By, $c*$x_min + $d, $c*$x_max + $d]) + 3;
+
+        $size = 400;    //viewportの大きさ
+        $margin = 0;   // 余白の大きさ
+        $x_range = ($x_max - $x_min); //実際のx座標の範囲（-6<x<6 なら12）。a によって変える。
+        $y_range = ($y_max - $y_min); //実際のy座標の範囲（-6<y<6 なら12）
+        $x_unit = ($size - 2 * $margin) / $x_range;    // SVGでの x 1つ分の大きさ
+        $y_unit = ($size - 2 * $margin) / $y_range;    // SVGでの y 1つ分の大きさ
+        $x_delimiter_size = (($x_min % 5 == 0) || ($x_max % 5 == 0)) ? 6 : 5;  // 目盛りの値を表示する単位
+        $y_delimiter_size = (($y_min % 5 == 0) || ($y_max % 5 == 0)) ? 6 : 5;  // 目盛りの値を表示する単位
+
+        $plot_par_e = [
+            'vb_width' => $size,
+            'vb_height' => $size,
+            'vb_xfrom' => $x_min * $x_unit,
+            'vb_yfrom' => -$y_max * $y_unit,
+        ];
+
+        // 座標を計算して配列に格納
+        $points_p = $points_n = []; //座標を格納する配列（p:x>0、n:x<0）
+        $dx = 0.1;
+        for ($x = $x_min; $x <= $x_max; $x += $dx) {
+            $f1 = $c * $x + $d;
+            $f2 = $a * $x**2;
+
+            // 数学座標をSVG座標に変換する
+            $svgX = $x * $x_unit;
+            $svgY1 = -$f1 * $y_unit;   // y はSVGでは下方向が正
+            $svgY2 = -$f2 * $y_unit;   // y はSVGでは下方向が正
+
+            $points1[] = "$svgX,$svgY1";
+            $points2[] = "$svgX,$svgY2";
+        }
+        $path1 = implode(' ', $points1);
+        $path2 = implode(' ', $points2);
+
+        // 座標軸を作成
+        $plot_axis_main = "
+            <!-- 座標軸先端の矢印を定義 -->
+            <defs>
+                <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\"
+                    markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"black\"/>
+                </marker>
+                <marker id=\"arrow2\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\"
+                    markerWidth=\"4\" markerHeight=\"4\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"red\"/>
+                </marker>
+            </defs>
+            <!-- x軸とy軸を作成 -->
+            <line x1=\"" . $x_min * $x_unit . "\" y1=\"0\" x2 =\"" . $x_max * $x_unit . "\" y2=\"0\" stroke=\"black\" stroke-width=\"3\" marker-end=\"url(#arrow)\"/>
+            <line x1=\"0\" y1=\"" . -$y_min * $y_unit . "\" x2=\"0\" y2=\"" . -$y_max * $y_unit . "\" stroke=\"black\" stroke-width=\"3\" marker-end=\"url(#arrow)\"/>
+        ";
+
+        // 座標軸（補助線）と区切りの目盛りを作成
+        $plot_axis_sub = $plot_axis_delimiter = "";
+        for ($x = $x_min; $x <= $x_max; $x++) {
+            $plot_axis_sub .= "<line x1=\"" . $x * $x_unit . "\" y1=\"" . -$y_max * $y_unit . "\" x2=\"" . $x * $x_unit . "\" y2=\"" . -$y_min * $y_unit . "\" stroke=\"black\" stroke-width=\"0.4\"/>";
+            if (($x != 0) && ($x % $x_delimiter_size == 0)) {
+                $plot_axis_delimiter .= "
+                    <line x1=\"" . $x * $x_unit . "\" y1=\"" . -0.2 * $y_unit . "\" x2=\"" . $x * $x_unit . "\" y2=\"" . 0.2 * $y_unit . "\" stroke=\"black\" stroke-width=\"2\"/>
+                    <text x=\"" . $x * $x_unit . "\" y=\"" . -0.4 * $y_unit . "\" text-anchor=\"middle\" font-weight=\"bold\" font-size=\"20\" fill=\"black\" >
+                        {$x}
+                    </text>
+                ";
+            }
+        }
+        for ($y = -$y_max; $y <= -$y_min; $y++) {
+            $plot_axis_sub .= "<line x1=\"" . $x_min * $x_unit . "\" y1=\"" . $y * $y_unit . "\" x2 =\"" . $x_max * $x_unit . "\" y2=\"" . $y * $y_unit . "\" stroke=\"black\" stroke-width=\"0.4\"/>";
+            if (($y != 0) && ($y % $x_delimiter_size == 0)) {
+                $plot_axis_delimiter .= "
+                    <line x1=\"" . -0.2 * $x_unit . "\" y1=\"" . $y * $y_unit . "\" x2=\"" . 0.2 * $x_unit . "\" y2=\"" . $y * $y_unit . "\" stroke=\"black\" stroke-width=\"2\"/>
+                    <text x=\"" . -0.6 * $x_unit . "\" y=\"" . $y * $y_unit . "\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"bold\" font-size=\"20\" fill=\"black\" >
+                        " . -$y . "
+                    </text>
+                ";
+            }
+        }
+
+        // 解説用のグラフ作成
+        $m_x_posi = ($c > 0) ? (($x_max - 1) * $x_unit) : ($x_min * $x_unit);
+        $m_y_posi = ($c > 0) ? -(($c*$x_max + $d) * $y_unit) : -(($c*$x_min + $d) * $y_unit);
+        $n_x_posi = -($Bx + 1) * $x_unit;
+        $n_y_posi = -$By * $y_unit;
+        $plot_con_e = $plot_axis_main . $plot_axis_sub . $plot_axis_delimiter . "
+            <!-- 関数 -->
+            <line x1=\"" . $p * $x_unit . "\" y1=\"" . -$y_min * $y_unit . "\" x2=\"" . $p * $x_unit . "\" y2=\"" . -$y_max * $y_unit . "\" stroke=\"red\" stroke-width=\"2\"/>
+            <polyline points=\"{$path1}\" fill=\"none\" stroke=\"blue\" stroke-width=\"2\"/>
+            <polyline points=\"{$path2}\" fill=\"none\" stroke=\"green\" stroke-width=\"2\"/>
+            <!-- 解説用の直線と曲線 -->
+            <text x=\"" . $p * $x_unit + 5 . "\" y=\"" . -($y_max-2) * $y_unit . "\" font-weight=\"bold\" font-size=\"22\" fill=\"red\" >
+                l
+            </text>
+            <text x=\"{$m_x_posi}\" y=\"{$m_y_posi}\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                m
+            </text>
+            <text x=\"{$n_x_posi}\" y=\"{$n_y_posi}\" font-weight=\"bold\" font-size=\"22\" fill=\"green\" >
+                n
+            </text>
+            <!-- 解説用の交点 -->
+            <circle cx=\"" . $Ax * $x_unit . "\" cy=\"" . -$Ay * $y_unit . "\" r=\"5\" fill=\"blue\" />
+            <text x=\"" . $Ax * $x_unit + 5 . "\" y=\"" . -$Ay * $y_unit . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                A
+            </text>
+            <circle cx=\"" . $Bx * $x_unit . "\" cy=\"" . -$By * $y_unit . "\" r=\"5\" fill=\"green\" />
+            <text x=\"" . $Bx * $x_unit + 5 . "\" y=\"" . -$By * $y_unit . "\" font-weight=\"bold\" font-size=\"22\" fill=\"green\" >
+                B
+            </text>
+        ";
+
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）、5:グラフ(旧)、6:グラフ(新)
+        $questions = [
+            [
+                'q_type' => 3,
+                'q' => "<div class=\"leading-[2] mb-4 mt-4\">
+                            <p>\(x={$p}\)（直線 \(l\)）、\({$m_str}\)（直線 \(m\)）、\({$n_str}\)（放物線 \(n\)） を考える。</p>
+                            <p>\(l\) と \(m\) の交点を \(\mathrm{A}\)、\(l\) と \(n\) の交点を \(\mathrm{B}\) とするとき、\(\mathrm{A,\,B}\) の座標を求めよ。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "\mathrm{A}({$Ax},\,{$Ay}),\,\mathrm{B}({$Bx},\,{$By})",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2] mb-4\">
+                            <p>\(\mathrm{A,\,B}\) ともに <span class=\"text-red-600\">\(x={$p}\)</span> 上にあるので、\(x\) 座標はいずれも \({$p}\) である。</p>
+                            <p>\(\mathrm{A}\) は <span class=\"text-blue-600\">\({$m_str}\)</span> 上にあるので、その \(y\) 座標は \(y={$c} \\times" . $this->add_braket($p) . $this->add_plus($d) . " = {$Ay}\)。</p>
+                            <p>\(\mathrm{B}\) は <span class=\"text-green-600\">\({$n_str}\)</span> 上にあるので、その \(y\) 座標は \(y={$a} \\times" . $this->add_braket($p) . "^2 = {$By}\)。</p>
+                            <p>要するに \(x={$p}\) のときの \(y\) の値を求めればよいだけなのだが、</p>
+                            <p>この問題文から下図のイメージを描けるようにしておくこと。</p>
+                        </div>",
+            ],
+        ];
+        $q_index = rand(0,count($questions)-1);
+        $question = $questions[$q_index];
+        return compact('question','plot_par_e','plot_con_e');
+    }
+
     // // 二次関数（応用）
     // public function quadratic_function_application() {
     //     /***** 先に値を決める *****/

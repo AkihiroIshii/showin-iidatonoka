@@ -488,6 +488,8 @@ Route::get('workbook/read_quadratic_function', [WorkbookController::class, 'read
 ->middleware(['auth', 'verified'])->name('workbook.read_quadratic_function');
 Route::get('workbook/domain_quadratic_function', [WorkbookController::class, 'domain_quadratic_function'])
 ->middleware(['auth', 'verified'])->name('workbook.domain_quadratic_function');
+Route::get('workbook/coordinate_on_graph', [WorkbookController::class, 'coordinate_on_graph'])
+->middleware(['auth', 'verified'])->name('workbook.coordinate_on_graph');
 Route::get('workbook/quadratic_function_application01', [WorkbookController::class, 'quadratic_function_application01'])
 ->middleware(['auth', 'verified'])->name('workbook.quadratic_function_application01');
 Route::get('workbook/invpro_and_linear_function', [WorkbookController::class, 'invpro_and_linear_function'])
