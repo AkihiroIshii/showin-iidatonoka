@@ -16714,14 +16714,12 @@ class WorkbookController extends Controller
 
     // 電熱線と水温上昇
     public function heat_to_water(Request $request) {
-        $i1 = 0.2 * rand(1, 3);
-        $r1 = 10 * rand(1, 2);
-        if ( is_float($i1) && is_float($r1) ){
-            $r1 = rand(1, 5);   // I,R がともに小数だと V が細かくなるため、R だけ整数にする。
-        }
+        // $i1 = 0.2 * rand(1, 3);
+        $i1 = rand(2, 4);
+        $r1 = 5 * rand(1, 2);
         $v1 = $r1 * $i1;
         $w1 = $v1 * $i1;
-        $tm = rand(3, 10);
+        $tm = rand(1, 3);
         $ts = $tm * 60;
         $m1 = 40 * rand(2, 5);  // 水の体積(cm^3)
         $q1 = $w1 * $ts;
