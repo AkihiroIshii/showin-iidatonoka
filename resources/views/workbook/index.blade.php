@@ -33,7 +33,7 @@
                             <input type="radio" name="eng_type" value="単熟語" checked> 単熟語
                         </label>
                         <label>
-                            <input type="radio" name="eng_type" value="並び替え" checked> 並び替え
+                            <input type="radio" name="eng_type" value="並び替え"> 並び替え
                         </label>
                         <label>
                             <input type="radio" name="eng_type" value="空所補充"> 空所補充
