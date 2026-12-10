@@ -325,6 +325,8 @@ Route::get('workbook/kanjiP4', [WorkbookController::class, 'kanjiP4'])
 //算数
 Route::get('workbook/make_ten', [WorkbookController::class, 'make_ten'])
 ->middleware(['auth', 'verified'])->name('workbook.make_ten');
+Route::get('workbook/sub_P1', [WorkbookController::class, 'sub_P1'])
+->middleware(['auth', 'verified'])->name('workbook.sub_P1');
 Route::get('workbook/make_hundred', [WorkbookController::class, 'make_hundred'])
 ->middleware(['auth', 'verified'])->name('workbook.make_hundred');
 Route::get('workbook/add_sub_per10', [WorkbookController::class, 'add_sub_per10'])
@@ -655,6 +657,8 @@ Route::get('workbook/jp_yougen', [WorkbookController::class, 'jp_yougen'])
 // 数学
 Route::get('workbook/trigonometric_ratio', [WorkbookController::class, 'trigonometric_ratio'])
 ->middleware(['auth', 'verified'])->name('workbook.trigonometric_ratio');
+Route::get('workbook/trigonometric_ratio_relation', [WorkbookController::class, 'trigonometric_ratio_relation'])
+->middleware(['auth', 'verified'])->name('workbook.trigonometric_ratio_relation');
 Route::get('workbook/h_math_triangle_centers', [WorkbookController::class, 'h_math_triangle_centers'])
 ->middleware(['auth', 'verified'])->name('workbook.h_math_triangle_centers');
 Route::get('workbook/h_math_covariance', [WorkbookController::class, 'h_math_covariance'])

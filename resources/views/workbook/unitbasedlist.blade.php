@@ -33,6 +33,9 @@
                                 <x-button-link color="lime">
                                     <a href="{{route('workbook.make_ten')}}">10をつくる</a>
                                 </x-button-link>
+                                <x-button-link color="lime">
+                                    <a href="{{route('workbook.sub_P1')}}">ひきざん</a>
+                                </x-button-link>
                             </div>
                         </x-td>
                         <x-td class="font-bold">
@@ -813,6 +816,9 @@
                             <div class="flex flex-wrap gap-4">
                                 <x-button-link>
                                     <a href="{{route('workbook.trigonometric_ratio')}}">単位円と三角比</a>
+                                </x-button-link>
+                                <x-button-link>
+                                    <a href="{{route('workbook.trigonometric_ratio_relation')}}">三角比の公式</a>
                                 </x-button-link>
                                 <x-button-link>
                                     <a href="{{route('workbook.h_math_triangle_centers')}}">三角形の五心</a>

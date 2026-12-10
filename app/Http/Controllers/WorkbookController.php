@@ -648,6 +648,49 @@ class WorkbookController extends Controller
         return view('workbook.unit_template', compact('unitname','question'));
     }
 
+    // ひき算
+    public function sub_P1() {
+        // a < b, (10 + a) - b
+        $a = rand(1, 8);
+        do {
+            $b = rand(1, 9);
+        } while ($a >= $b);
+        $n10a = 10 + $a;
+        $ans = $n10a - $b;
+
+        $exp = "\({$n10a} =\) <span class=\"bg-blue-200\">";
+        for ($i = 0; $i < $b; $i++) {
+            $exp .= "○";
+        }
+        $exp .= "</span> + <span class=\"bg-green-200\">";
+        for ($i = 0; $i < $ans; $i++) {
+            $exp .= "○";
+        }
+        $exp .= "</span>";
+
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）
+        $questions = [
+            [
+                'q_type' => 3,
+                'q' => "<p>つぎの けいさんを しましょう。</p>
+                        <p class=\"text-xl\">\({$n10a} - {$b}\)</p>",
+                'a_type' => 2,
+                'a' => $ans,
+                'e_type' => 3,
+                'e' => "
+                    <p>{$exp}</p>
+                    <p>\({$n10a}\) \(=\) <span class=\"bg-blue-200\">\(\,{$b}\,\)</span> \(+\) <span class=\"bg-green-200\">\(\,{$ans}\,\)</span></p>
+                    <p>\({$n10a}\) \(-\) <span class=\"bg-blue-200\">\(\,{$b}\,\)</span> \(=\) <span class=\"bg-green-200\">\(\,{$ans}\,\)</span></p>
+                ",
+            ],
+        ];
+        $q_index = rand(0,count($questions)-1);
+        $question = $questions[$q_index];
+        $unitname = "ひきざん";
+        return view('workbook.unit_template', compact('unitname','question'));
+    }
+
     // 100をつくる
     public function make_hundred() {
         $a = 10 * rand(1, 9);
@@ -19577,7 +19620,7 @@ class WorkbookController extends Controller
     }
 
     /******* 高校数学 **********/
-    // 三角比（数A）
+    // 単位円と三角比（数A）
     public function trigonometric_ratio() {
         // グラフ描画用
         $size = 300;    //viewportの大きさ
@@ -19703,6 +19746,234 @@ class WorkbookController extends Controller
         $q_index = rand(0,count($questions)-1);
         $question = $questions[$q_index];
         $unitname = "三角比（数A）";
+        return view('workbook.unit_template', compact('unitname','question','plot_par_e','plot_con_e'));
+    }
+
+    // 三角比の公式（数A）
+    public function trigonometric_ratio_relation() {
+        // グラフ描画用
+        $size = 200;    //viewportの大きさ
+        $val_size = 10; //実際の座標の大きさ
+        $scale = $size / $val_size; //縮尺
+
+        // 角度（°）、角度（ラジアン）、sin、cos、tan
+        $vals = [
+            ["deg" => 30, "rad" => "\\frac{\pi}{6}", "sin" => "\\frac{1}{\,2\,}", "cos" => "\\frac{\,\sqrt{3}\,}{\,2\,}", "tan" => "\\frac{\,1\,}{\,\sqrt{3}\,}", ],
+        ];
+        $idx = rand(0,count($vals)-1);
+        $val = $vals[$idx];
+        $a = $val['deg'];
+
+        $theta = 2 * M_PI * $a / 360;   // 中心角（ラジアン）
+
+        // プロット用
+        $ur = 0.2 * $size / 2;
+        $ux = $ur * cos($theta);
+        $uy = $ur * sin($theta);   // svg の y 座標は下が正なので、-1 をかけておく。
+        $pr = 0.8 * $size / 2;
+        $px = $pr * cos($theta);
+        $py = $pr * sin($theta);
+        $qx = $pr * sin($theta);
+        $qy = $pr * cos($theta);
+        $sx = $pr * -cos($theta);
+        $sy = $pr * sin($theta);
+        $tx = $pr * -sin($theta);
+        $ty = $pr * cos($theta);
+
+        // 座標の表示場所
+        $posi_text = ['x' => $px, 'y' => $py ];
+
+        // プロット用パラメータ
+        $w_full = $size;
+        $w_half = $size / 2;
+
+        $plot_par_e = [
+            'vb_width' => $size * 4,
+            'vb_height' => $size,
+            'vb_xfrom' => -$size / 2,
+            'vb_yfrom' => -$size / 2,
+        ];
+
+        $plot_con_e = "
+            <!-- 座標軸先端の矢印を定義 -->
+            <defs>
+                <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\"
+                    markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"black\"/>
+                </marker>
+                <marker id=\"arrow2\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\"
+                    markerWidth=\"4\" markerHeight=\"4\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"blue\"/>
+                </marker>
+                <!-- 単位円 -->
+                <g id=\"unicircle\">
+                    <!-- x軸とy軸を作成 -->
+                    <line x1=\"" . -$w_half . "\" y1=\"0\" x2 =\"" . $w_half*0.95 . "\" y2=\"0\" stroke=\"black\" stroke-width=\"2\" marker-end=\"url(#arrow)\"/>
+                    <line x1=\"0\" y1=\"" . -$w_half*0.95 . "\" x2=\"0\" y2=\"" . $w_half . "\" stroke=\"black\" stroke-width=\"2\" marker-start=\"url(#arrow)\"/>
+                    <!-- 背景の単位円 -->
+                    <circle cx=\"0\" cy=\"0\" r=\"{$pr}\" fill-opacity=\"0.1\"/>
+                </g>
+            </defs>
+            <!-- 単位円（基準） -->
+            <use href=\"#unicircle\" x=\"" . 0 . "\" y=\"" . 0 . "\"/>
+            <!-- M 始点(x y) L 孤の描き始めの点(x y) A (半径 半径), x軸回転度数, 0, 0, 孤の終点(x y) Z -->
+            <path d=\"M 0 0 L {$px} 0 L {$px} " . -$py . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <path d=\"M {$px} 0 L {$px} " . -$py . "\" stroke=\"blue\" stroke-width=\"4\" />
+            <path d=\"M 0 0 L {$px} 0\" stroke=\"red\" stroke-width=\"4\" />
+            <path d=\"M 0 0 L {$ur} 0 A {$ur} {$ur}, 0, 0, 0, {$ux} " . -$uy . " Z\" fill=\"black\" stroke=\"black\" stroke-width=\"1\" />
+            <text x=\"" . $ux * 1.4 . "\" y=\"" . -$uy * (1/3) . "\" font-size=\"16\" fill=\"black\" >θ</text>
+            <!-- 単位円（１） -->
+            <use href=\"#unicircle\" x=\"" . $size . "\" y=\"" . 0 . "\"/>
+            <path d=\"M {$size} 0 L " . $size + $py . " 0 L " . $size + $py . " " . -$px . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <path d=\"M " . $size + $py . " 0 L " . $size + $py . " " . -$px . "\" stroke=\"red\" stroke-width=\"4\" />
+            <path d=\"M {$size} 0 L " . $size + $py . " 0\" stroke=\"blue\" stroke-width=\"4\" />
+            <path d=\"M {$size} 0 L " . $size + $ur . " 0 A {$ur} {$ur}, 0, 0, 0, " . $size + $uy. " " . -$ux . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <text x=\"" . $size + $ux . "\" y=\"" . -$uy . "\" font-size=\"16\" fill=\"black\" >90°－θ</text>
+            <path d=\"M " . $size + $py . " " . -$px . " L " . $size + $py - $uy . " " . -($px - $ux) . " A {$ur} {$ur}, 0, 0, 0, " . $size + $py . " " . -($px - $ur) . " Z\" fill=\"black\" stroke=\"black\" stroke-width=\"1\" />
+            <!-- 単位円（２） -->
+            <use href=\"#unicircle\" x=\"" . $size * 2 . "\" y=\"" . 0 . "\"/>
+            <path d=\"M " . $size * 2 . " 0 L " . $size * 2 - $py . " 0 L " . $size * 2 - $py . " " . -$px . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <path d=\"M " . $size * 2 - $py . " 0 L " . $size * 2 - $py . " " . -$px . "\" stroke=\"red\" stroke-width=\"4\" />
+            <path d=\"M " . $size * 2 . " 0 L " . $size * 2 - $py . " 0\" stroke=\"blue\" stroke-width=\"4\" />
+            <path d=\"M " . $size * 2 . " 0 L " . $size * 2 + $ur . " 0 A {$ur} {$ur}, 0, 0, 0, " . $size * 2 - $uy. " " . -$ux . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <text x=\"" . $size * 2 + $ux . "\" y=\"" . -$uy . "\" font-size=\"16\" fill=\"black\" >90°＋θ</text>
+            <path d=\"M " . $size * 2 - $py . " " . -$px . " L " . $size * 2 - $py . " " . -($px - $ur) . " A {$ur} {$ur}, 0, 0, 0, " . $size * 2 - $py + $uy . " " . -($px - $ux) . " Z\" fill=\"black\" stroke=\"black\" stroke-width=\"1\" />
+            <!-- 単位円（３） -->
+            <use href=\"#unicircle\" x=\"" . $size * 3 . "\" y=\"" . 0 . "\"/>
+            <path d=\"M " . $size * 3 . " 0 L " . $size * 3 - $px . " 0 L " . $size * 3 - $px . " " . -$py . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <path d=\"M " . $size * 3 - $px . " 0 L " . $size * 3 - $px . " " . -$py . "\" stroke=\"blue\" stroke-width=\"4\" />
+            <path d=\"M " . $size * 3 . " 0 L " . $size * 3 - $px . " 0\" stroke=\"red\" stroke-width=\"4\" />
+            <path d=\"M " . $size * 3 . " 0 L " . $size * 3 + $ur . " 0 A {$ur} {$ur}, 0, 0, 0, " . $size * 3 - $ux. " " . -$uy . " Z\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />
+            <text x=\"" . $size * 3 + $ux . "\" y=\"" . -$uy . "\" font-size=\"16\" fill=\"black\" >180°－θ</text>
+            <path d=\"M " . $size * 3 . " " . 0 . " L " . $size * 3 - $ux . " " . -$uy . " A {$ur} {$ur}, 0, 0, 0, " . $size * 3 - $ur . " " . 0 . " Z\" fill=\"black\" stroke=\"black\" stroke-width=\"1\" />
+        ";
+
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）、5:グラフ描画
+        $questions = [
+            [
+                'q_type' => 3,
+                'q' => "\(\\sin (90^{\\circ} - \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "\\cos \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"text-red-500\">\(\\sin (90^{\\circ} - \\theta) = \\cos \\theta\)</span></p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\cos (90^{\\circ} - \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "\\sin \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"text-blue-600\">\(\\cos (90^{\\circ} - \\theta) = \\sin \\theta\)</span></p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\tan (90^{\\circ} - \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "\\frac{1}{\,\\tan \\theta \,}",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p>\(\displaystyle
+                                \\tan (90^{\\circ} - \\theta)
+                                = \\frac{\,\\sin (90^{\\circ} - \\theta)\,}{\,\\cos (90^{\\circ} - \\theta)\,}
+                                = \\frac{\,\\cos \\theta\,}{\,\\sin \\theta\,}
+                                = \\frac{1}{\,\\tan \\theta \,}
+                            \)</p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                            <p>\(\\tan \\theta\) は傾きを表すので、単位円で (\(y\) の増分 / \(x\) の増分) を考えてみるとよい。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\sin (90^{\\circ} + \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "\\cos \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"text-red-500\">\(\\sin (90^{\\circ} + \\theta) = \\cos \\theta\)</span></p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\cos (90^{\\circ} + \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "-\\sin \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"text-blue-600\">\(\\cos (90^{\\circ} + \\theta) = -\\sin \\theta\)</span></p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                            <p>大きさは同じだが、符号が変わることが図から判断できる。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\tan (90^{\\circ} + \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "-\\frac{1}{\,\\tan \\theta \,}",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p>\(\displaystyle
+                                \\tan (90^{\\circ} + \\theta)
+                                = \\frac{\,\\sin (90^{\\circ} + \\theta)\,}{\,\\cos (90^{\\circ} + \\theta)\,}
+                                = \\frac{\,\\cos \\theta\,}{\,-\\sin \\theta\,}
+                                = -\\frac{1}{\,\\tan \\theta \,}
+                            \)</p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                            <p>\(\\tan \\theta\) は傾きを表すので、単位円で (\(y\) の増分 / \(x\) の増分) を考えてみるとよい。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\sin (180^{\\circ} - \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "\\sin \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"text-blue-600\">\(\\sin (180^{\\circ} - \\theta) = \\sin \\theta\)</span></p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\cos (180^{\\circ} - \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "-\\cos \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p><span class=\"text-red-500\">\(\\cos (180^{\\circ} - \\theta) = -\\cos \\theta\)</span></p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                            <p>大きさは同じだが、符号が変わることが図から判断できる。</p>
+                        </div>",
+            ],
+            [
+                'q_type' => 3,
+                'q' => "\(\\tan (180^{\\circ} - \\theta)\) を、\(\\sin \\theta,\,\\cos \\theta,\,\\tan \\theta\) のみで表しなさい。",
+                'a_type' => 2,
+                'a' => "-\\tan \\theta",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                            <p>\(\displaystyle
+                                \\tan (180^{\\circ} - \\theta)
+                                = \\frac{\,\\sin (180^{\\circ} - \\theta)\,}{\,\\cos (180^{\\circ} - \\theta)\,}
+                                = \\frac{\,\\sin \\theta\,}{\,-\\cos \\theta\,}
+                                = -\\tan \\theta
+                            \)</p>
+                            <p>下図の三角形はすべて合同で、同じ色の辺の長さは同じである。</p>
+                            <p>\(\\tan \\theta\) は傾きを表すので、単位円で (\(y\) の増分 / \(x\) の増分) を考えてみるとよい。</p>
+                        </div>",
+            ],
+        ];
+        $q_index = rand(0,count($questions)-1);
+        $question = $questions[$q_index];
+        $unitname = "三角比の公式（数A）";
         return view('workbook.unit_template', compact('unitname','question','plot_par_e','plot_con_e'));
     }
 
