@@ -180,7 +180,25 @@
                                     {!! $plot_con_a !!}
                                 </svg>
                             </div>
-                        @endif
+                    @elseif ($question['a_type'] == 7)
+                        <p class="text-lg m-4">{!! $question['a'] !!}</p>
+                        <div class="flex justify-center">
+                            <svg width="{{ $plot_par_a['width'] }}" height="{{ $plot_par_a['height'] }}"
+                                viewBox="0 0 {{ $plot_par_a['width'] }} {{ $plot_par_a['height'] }}"
+                                class="border">
+                                {!! $plot_con_a !!}
+                            </svg>
+                        </div>
+                    @elseif ($question['a_type'] == 8)
+                        <p class="text-lg m-4">{!! $question['a'] !!}</p>
+                        <div class="flex justify-center">
+                            <svg width="{{ $plot_par_a['vb_width'] }}" height="{{ $plot_par_a['vb_height'] }}"
+                                viewBox="{{ $plot_par_a['vb_xfrom'] }} {{ $plot_par_a['vb_yfrom'] }} {{ $plot_par_a['vb_width'] }} {{ $plot_par_a['vb_height'] }}"
+                                class="border">
+                                {!! $plot_con_a !!}
+                            </svg>
+                        </div>
+                    @endif
                     </div>
                     <p class="text-lg">＜解説＞</p>
                     <div class="inline-block leading-[3] font-klee text-lg">

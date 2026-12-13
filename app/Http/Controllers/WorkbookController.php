@@ -7858,141 +7858,617 @@ class WorkbookController extends Controller
 
     // 動く点P
     public function moving_p() {
+        $unitname = "動く点P";
+        $result = $this->get_moving_p();
+        $question = $result['question'];
+        $plot_par_q = $result['plot_par_q'];
+        $plot_con_q = $result['plot_con_q'];
+        $plot_par_a = $result['plot_par_a'];
+        $plot_con_a = $result['plot_con_a'];
+        $plot_par_e = $result['plot_par_e'];
+        $plot_con_e = $result['plot_con_e'];
+        return view('workbook.unit_template', compact('unitname','question','plot_par_q','plot_con_q','plot_par_a','plot_con_a','plot_par_e','plot_con_e'));
+    }
+    public function get_moving_p() {
         // 変数
-        $vp = rand(1, 2);   // 点Pの速さ。
-        $AB = $vp * rand(4, 6);  //ABの長さ。
-        $AD = rand(2, 4); //ADの長さ。
+        $vp = rand(2, 3);   // 点Pの速さ。
+        $AB = rand(4, 5);  //ABの長さ。
+        $AD = rand(6, 8); //ADの長さ。
 
         // グラフ描画用
-        $size = 300;    //viewportの大きさ
-        $val_size = $AB * 1.4; //実際の座標の大きさ
-        $scale = $size / $val_size; //縮尺
+        $vb_width = 400;    //viewportの大きさ
+        $vb_margin = 80;    //余白
+        $scale = $vb_width / $AD; //縮尺
+        $vb_height = $AB * $scale;
 
-        $p_AB = $AB*$scale;
-        $p_AD = $AD*$scale;
-        $Ax = -$p_AB / 2;
-        $Ay = -$p_AD / 2;
-        $sample_Px = $Ax + (2/3)*$p_AB;
-        $sample_Py = $Ay; 
-        $sample_Px2 = $Ax + (2/3)*$p_AB;
-        $sample_Py2 = -$Ay; 
-        $Bx = -$Ax;
-        $By = $Ay;
-        $Cx = $Bx;
-        $Cy = -$By;
-        $Dx = $Ax;
-        $Dy = $Cy;
-        $Mx = $Ax;
-        $My = 0;
+        $Ax = 0;
+        $Ay = 0;
+        $Bx = $Ax;
+        $By = $AB * $scale;
+        $Cx = $AD * $scale;
+        $Cy = $By;
+        $Dx = $Cx;
+        $Dy = $Ay;
+        $Mx = $Cx;
+        $My = $By / 2;
+        $sample_Px = $Ax;
+        $sample_Py = $By * (2/3); 
+        $sample_Px2 = $AD * $scale * (2/3);
+        $sample_Py2 = $By; 
+        $sample_Px3 = $AD * $scale;
+        $sample_Py3 = $AB * $scale * (2/3); 
 
-        $AM_str = $this->fracnum_to_str($AD, 2, "", 1);  //AMの長さ（解説用文字列）
+        //△APD
+        $S1_str = $this->fracnum_to_str($vp*$AD, 2, "\,x", 1);   //AB上にPがあるときの面積
         $AP1_str = $this->num_to_str($vp, 1, 1);    //AB上にPがあるときのAP
-        $S1_str = $this->fracnum_to_str($vp*$AD, 4, "x", 1);   //AB上にPがあるときの面積
-        $vp2_str = $this->num_to_str($vp, 1, 1);
-        $S2_1_str = $this->fracnum_to_str($AD*(2*$AB + $AD), 4, "", 1);   //AC上にPがあるときの面積（１項目）
-        $S2_2_str = $this->fracnum_to_str($AD*$vp, 4, "x", 1);   //AC上にPがあるときの面積（２項目）
+        $S2_str = $this->fracnum_to_str($AB * $AD, 2, "", 1);   //BC上にPがあるときの面積
+        $S3_str = $this->fracnum_to_str($AD * ($AB*2 + $AD), 2, "", 1) . "-" . $this->fracnum_to_str($AD * $vp, 2, "\,x", 1);   //CD上にPがあるときの面積
+        $x_max = ($AB*2 + $AD) / $vp;
+        $x_max_str =  $this->fracnum_to_str($AB*2 + $AD, $vp, "", 1);   // x の最大値（点Dに着く時間）
+        //□APMD
+        $SS1_str = $this->fracnum_to_str($AD * $vp, 2, "\,x", 1) . "+" . $this->fracnum_to_str($AD * $AB, 4, "", 1);   //AB上にPがあるときの面積
+        $BP_str = "{$vp}\,x - {$AB}";
+        $PC_str = ($AB + $AD) . " - {$vp}\,x";
+        $CM_str = $this->fracnum_to_str($AB, 2, "", 1);
+        $SS2_str = $this->fracnum_to_str($AB * ($AB + 3*$AD), 4, "", 1) . "-" . $this->fracnum_to_str($AB * $vp, 4, "\,x", 1);   //BC上にPがあるときの面積
+        $x_max2 = ($AB + $AD) / $vp;
+        $x_max_str2 =  $this->fracnum_to_str($AB + $AD, $vp, "", 1);   // x の最大値（点Cに着く時間）
+        $S_ABMD_str = $this->fracnum_to_str(3 * $AB * $AD, 4, "", 1);
+        $S_ACD_str = $this->fracnum_to_str($AB * $AD, 2, "", 1);
 
         // プロット用パラメータ
-        $w_full = $size;
-        $w_half = $size / 2;
-
         $plot_par_q = [
-            'w_full' => $w_full,
-            'w_half' => $w_half,
+            'vb_width' => $vb_width + 2 * $vb_margin,
+            'vb_height' => $vb_height + 2 * $vb_margin,
+            'vb_xfrom' => -$vb_margin,
+            'vb_yfrom' => -$vb_margin,
         ];
 
-        $plot_con_common = "   
-            <rect x=\"{$Ax}\" y=\"{$Ay}\" width=\"{$p_AB}\" height=\"{$p_AD}\" stroke=\"black\" fill=\"transparent\"/>
-            <text x=\"" . ($Ax - 20) . "\" y=\"{$Ay}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+        $plot_con_q_common = "   
+            <rect x=\"{$Ax}\" y=\"{$Ay}\" width=\"" . $AD * $scale . "\" height=\"" . $AB * $scale . "\" stroke=\"black\" fill=\"transparent\"/>
+            <text x=\"" . ($Ax - 20) . "\" y=\"" . ($Ay + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
                 A
             </text>
-            <text x=\"" . ($Bx + 10) . "\" y=\"{$By}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+            <text x=\"" . ($Bx - 20) . "\" y=\"" . ($By + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
                 B
             </text>
             <text x=\"" . ($Cx + 10) . "\" y=\"" . ($Cy + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
                 C
             </text>
-            <text x=\"" . ($Dx - 20) . "\" y=\"" . ($Dy + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+            <text x=\"" . ($Dx + 10) . "\" y=\"" . ($Dy + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
                 D
             </text>
         ";
-        $plot_con_q = $plot_con_common . "
+        $plot_con_q = $plot_con_q_common . "
             <circle cx=\"{$sample_Px}\" cy=\"{$sample_Py}\" r=\"5\" fill=\"blue\" />
-            <text x=\"" . ($sample_Px - 10) . "\" y=\"" . ($sample_Py + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+            <text x=\"" . ($sample_Px - 30) . "\" y=\"" . ($sample_Py + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
                 P
             </text>
-            <text x=\"" . ($sample_Px - 30) . "\" y=\"" . ($sample_Py - 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
-                {$vp} cm/s →
-            </text>        
+            <text x=\"" . ($sample_Px + 10) . "\" y=\"" . ($sample_Py + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                ↓{$vp} cm/s
+            </text>
         ";
 
 
         // q：問、a：答、e：解説
         // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）、5:グラフ描画
-        $q_common = "<p>下図の長方形 ABCD で、点 P が A → B → C → D の順に、秒速 {$vp} cm で進む。</p>
-                        <p>また、AD の中点を M とし、P が A を出発してから \(x\) 秒後の \(\\triangle\)APM の面積を \(y\) cm\(^2\) とする。</p>";
+        $q_common = "
+            <p>下図の長方形 ABCD で、点 P が A → B → C → D の順に、秒速 {$vp} cm で進む。</p>
+            <p>また、P が A を出発してから \(x\) 秒後の \(\\triangle\)APD の面積を \(y\) cm\(^2\) とする。</p>
+        ";
+        $q_common2 = "
+            <p>下図の長方形 ABCD で、点 P が A → B → C の順に、秒速 {$vp} cm で進む。</p>
+            <p>CD の中点を M とし、P が A を出発してから \(x\) 秒後の □APMD の面積を \(y\) cm\(^2\) とする。</p>
+        ";
+        $DM_str = $this->fracnum_to_str($AB, 2, "", 1);
+ 
+        // 座標軸を作成（グラフ描画問題用）
+        $plot_axis_main = "
+            <!-- 座標軸先端の矢印を定義 -->
+            <defs>
+                <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\"
+                    markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"black\"/>
+                </marker>
+                <marker id=\"arrow2\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\"
+                    markerWidth=\"4\" markerHeight=\"4\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"red\"/>
+                </marker>
+            </defs>
+            <!-- x軸とy軸を作成 -->
+            <line x1=\"0\" y1=\"" . $vb_height . "\" x2 =\"" . $vb_width . "\" y2=\"" . $vb_height . "\" stroke=\"black\" stroke-width=\"3\" marker-end=\"url(#arrow)\"/>
+            <line x1=\"0\" y1=\"" . $vb_height . "\" x2=\"0\" y2=\"" . 0 . "\" stroke=\"black\" stroke-width=\"3\" marker-end=\"url(#arrow)\"/>
+            <text x=\"" . $vb_width - 10 . "\" y=\"" . ($vb_height + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+                x[秒]
+            </text>
+            <text x=\"" . -20 . "\" y=\"" . -10 . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+                y[cm<tspan font-size=\"16\" baseline-shift=\"super\">2</tspan>]
+            </text>";
+
         $questions = [
             [
-                'q_type' => 6,
-                'q' => "{$q_common}
-                        <p>AB = {$AB} cm、AD = {$AD} cm で、点 P が AB 上にいるとき、\(y\) を \(x\) の式で表しなさい。</p>
-                        ",
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common}
+                            <p>AB = {$AB} cm、AD = {$AD} cm で、P が AB 上にいるとき、\(y\) を \(x\) の式で表せ。</p>
+                        </div>",
                 'a_type' => 2,
                 'a' => "y={$S1_str}",
-                'e_type' => 6,
-                'e' => "<p>\(\displaystyle \mathrm{AP} = {$AP1_str}x \,\mathrm{cm、AM = \\frac{\,AD\,}{2} } = {$AM_str}\,\mathrm{cm}\,なので、\)</p>
-                        <p>\(\displaystyle y = \\frac{1}{\,2\,}\mathrm{AP} \\times \mathrm{AM} 
-                                = \\frac{1}{\,2\,} \\times {$AP1_str}x \\times {$AM_str} = {$S1_str} \).</p>
+                'e_type' => 8,
+                'e' => "<p>
+                            \(\mathrm{AP} = {$AP1_str}x \,\mathrm{cm}\) なので、
+                            \(\displaystyle y = \\frac{1}{\,2\,}\mathrm{AD} \\times \mathrm{AP} 
+                                = \\frac{1}{\,2\,} \\times {$AD} \\times {$AP1_str}x = {$S1_str} \,\mathrm{cm^2}\).
+                        </p>
                         ",
             ],
             [
-                'q_type' => 6,
-                'q' => "{$q_common}
-                        <p>AB = {$AB} cm、AD = {$AD} cm で、点 P が CD 上にいるとき、\(y\) を \(x\) の式で表しなさい。</p>
-                        ",
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common}
+                            <p>AB = {$AB} cm、AD = {$AD} cm で、P が BC 上にいるとき、\(y\) を \(x\) の式で表せ。</p>
+                        </div>",
                 'a_type' => 2,
-                'a' => "y={$S2_1_str} - {$S2_2_str}",
-                'e_type' => 6,
-                'e' => "<p>\(\mathrm{DP = (AB + BC + CD)} - {$vp2_str}x = " . 2*$AB + $AD . " - {$vp2_str}x\,と表せる。\)</p>
-                        <p>\(\displaystyle \mathrm{AM = \\frac{\,AD\,}{2} } = {$AM_str}\,\mathrm{cm}\,なので、\)</p>
-                        <p>\(\displaystyle y = \\frac{1}{\,2\,}\mathrm{AM} \\times \mathrm{DP} 
-                                = \\frac{1}{\,2\,} \\times {$AM_str} \\times (" . (2*$AB + $AD) . " - {$vp2_str}x) = {$S2_1_str} - {$S2_2_str} \).</p>
-                        ",
+                'a' => "y={$S2_str}",
+                'e_type' => 8,
+                'e' => "
+                    <div class=\"leading-[2] mb-4\">
+                        <p>点 P が BC 上にいるとき、底辺 AD および高さ AB は一定である。</p>
+                        <p>
+                            \(\displaystyle y = \\frac{1}{\,2\,}\mathrm{AD} \\times \mathrm{AB} 
+                                = \\frac{1}{\,2\,} \\times {$AD} \\times {$AB} = {$S2_str} \,\mathrm{cm^2}\).
+                        </p>
+                    </div>",
+            ],
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common}
+                            <p>AB = {$AB} cm、AD = {$AD} cm で、P が CD 上にいるとき、\(y\) を \(x\) の式で表せ。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "y={$S3_str}",
+                'e_type' => 8,
+                'e' => "
+                    <div class=\"leading-[2] mb-4\">
+                        <p>\(\mathrm{DP = (AB + BC + CD)} - {$vp}\,x = (" . ($AB * 2 + $AD) . " - {$vp}\,x) \,\mathrm{cm}\) なので、</p>
+                        $$
+                            y = \\frac{1}{\,2\,}\mathrm{AD} \\times \mathrm{DP} 
+                                = \\frac{1}{\,2\,} \\times {$AD} \\times (" . ($AB * 2 + $AD) . " - {$vp}\,x) =  \\left({$S3_str} \\right) \,\mathrm{cm^2}.
+                        $$
+                    </div>",
+            ],
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common}
+                            <p>AB = {$AB} cm、AD = {$AD} cm のとき、\(x\) の変域を求めよ。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "0 \leqq x \leqq {$x_max_str}",
+                'e_type' => 3,
+                'e' => "
+                    <div class=\"leading-[3] mb-4\">
+                        <p>点 P が動ける道のり（A → B → C → D）は AB + BC + CD = " . $AB*2 + $AD . " cm なので、</p>
+                        <p>
+                            点 P が点 D に着くまでにかかる時間は、\(\displaystyle " . $AB*2 + $AD . " \\div {$vp} = {$x_max_str}\) 秒。
+                            よって、変域は \(\displaystyle 0 \leqq x \leqq {$x_max_str}\).
+                        </p>
+                    </div>",
+            ],
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common}
+                            <p>AB = {$AB} cm、AD = {$AD} cm のとき、\(x,\,y\) の関係をグラフに描きなさい。</p>
+                        </div>",
+                'a_type' => 8,
+                'a' => "",
+                'e_type' => 3,
+                'e' => "
+                    <div class=\"leading-[3] mb-4\">
+                        <p>点 P が点 B に到着する時間は、\(\displaystyle " . $AB . " \,\mathrm{[cm]} \\div {$vp} \,\mathrm{[cm/s]} = " . $this->fracnum_to_str($AB, $vp, "", 1) . "\) 秒。</p>
+                        <p>点 P が点 C に到着する時間は、\(\displaystyle ({$AB} + {$AD}) \,\mathrm{[cm]} \\div {$vp} \,\mathrm{[cm/s]} = " . $this->fracnum_to_str($AB + $AD, $vp, "", 1) . "\) 秒。</p>
+                        <p>点 P が点 D に到着する時間は、\(\displaystyle ({$AB} + {$AD} + {$AB}) \,\mathrm{[cm]} \\div {$vp} \,\mathrm{[cm/s]} = " . $this->fracnum_to_str($AB * 2 + $AD, $vp, "", 1) . "\) 秒。</p>
+                        <p>点 P が点 A, D にいるとき \(y=0\) であり、点 B, C の間にいるときは \(\displaystyle y={$S2_str}\) で一定である。</p>
+                    </div>",
+            ],
+
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common2}
+                            <p>AB = {$AB} cm、AD = {$AD} cm で、P が AB 上にいるとき、\(y\) を \(x\) の式で表せ。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "y={$SS1_str}",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                    <p>\(\mathrm{AP} = {$AP1_str}x \,\mathrm{cm}\) であり、台形の面積は（上底＋下底）× 高さ ÷ 2 で求まるので、</p>
+                    <p>
+                        \(\displaystyle y = \\frac{1}{\,2\,} (\mathrm{AP + DM}) \\times \mathrm{AD} 
+                            = \\frac{1}{\,2\,} \\times \\left( {$AP1_str}x + {$DM_str} \\right) \\times {$AD} 
+                            = \\left( {$SS1_str}\\right) \,\mathrm{cm^2} \).
+                    </p>
+                </div>",
+            ],
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common2}
+                            <p>AB = {$AB} cm、AD = {$AD} cm で、P が BC 上にいるとき、\(y\) を \(x\) の式で表せ。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "y={$SS2_str}",
+                'e_type' => 8,
+                'e' => "<div class=\"leading-[2]\">
+                    <p><span class=\"bg-green-200\">□APMD</span> = □ABCD － <span class=\"bg-blue-200\">△ABP</span> － <span class=\"bg-yellow-200\">△PCM</span> と表せる。</p>
+                    <p>\(\mathrm{BP} = ({$BP_str}) \,\mathrm{cm},\,\mathrm{PC} = ({$PC_str}) \,\mathrm{cm}\) であるから、</p>
+                    \\[
+                        \\begin{aligned}
+                            y &= (\mathrm{AB \\times AD}) - \\left( \\frac{1}{\,2\,} \mathrm{AB \\times BP} \\right) - \\left( \\frac{1}{\,2\,} \mathrm{PC \\times CM} \\right) \\\\
+                                &= ({$AB} \\times {$AD}) - \\left\{ \\frac{1}{\,2\,} \\times {$AB} ({$BP_str}) \\right\} - \\left\{ \\frac{1}{\,2\,} \\times ({$PC_str}) \\times {$CM_str} \\right\} \\\\
+                                &= {$SS2_str}
+                        \\end{aligned}
+                    \\]
+                </div>",
+            ],
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common2}
+                            <p>AB = {$AB} cm、AD = {$AD} cm のとき、\(x\) の変域を求めよ。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "0 \leqq x \leqq {$x_max_str2}",
+                'e_type' => 3,
+                'e' => "
+                    <div class=\"leading-[3] mb-4\">
+                        <p>点 P が動ける道のり（A → B → C）は AB + BC = " . $AB + $AD . " cm なので、</p>
+                        <p>
+                            点 P が点 C に着くまでにかかる時間は、\(\displaystyle " . $AB + $AD . " \\div {$vp} = {$x_max_str2}\) 秒。
+                            よって、変域は \(\displaystyle 0 \leqq x \leqq {$x_max_str2}\).
+                        </p>
+                    </div>",
+            ],
+            [
+                'q_type' => 8,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            {$q_common2}
+                            <p>AB = {$AB} cm、AD = {$AD} cm のとき、\(x,\,y\) の関係をグラフに描きなさい。</p>
+                        </div>",
+                'a_type' => 8,
+                'a' => "",
+                'e_type' => 3,
+                'e' => "
+                    <div class=\"leading-[3] mb-4\">
+                        <p>点 P が点 B に到着する時間は、\(\displaystyle " . $AB . " \,\mathrm{[cm]} \\div {$vp} \,\mathrm{[cm/s]} = " . $this->fracnum_to_str($AB, $vp, "", 1) . "\) 秒。</p>
+                        <p>点 P が点 C に到着する時間は、\(\displaystyle ({$AB} + {$AD}) \,\mathrm{[cm]} \\div {$vp} \,\mathrm{[cm/s]} = " . $this->fracnum_to_str($AB + $AD, $vp, "", 1) . "\) 秒。</p>
+                        <p>
+                            点 P が点 B と一致するとき、
+                            \(\displaystyle y = \\frac{1}{\,2\,}(\mathrm{AB + DM}) \\times \mathrm{AD}
+                                = \\frac{1}{\,2\,} \\left({$AB} + {$CM_str} \\right) \\times {$AD}
+                                = {$S_ABMD_str} \mathrm{[cm^2]}.\)
+                        </p>
+                        <p>
+                            また、点 P が点 C と一致するときは、□APMD = △ACD = □ABCD ÷ 2 であるから、</p>
+                            \(\displaystyle y = \\frac{\,\mathrm{AB \\times AD}\,}{2}
+                                = \\frac{\,\mathrm{{$AB} \\times {$AD}}\,}{2}
+                                = {$S_ACD_str} \mathrm{[cm^2]}.\)
+                            よって、点 P が点 B に着くときは
+                        </p>
+                        <p>
+                            \(\displaystyle (x,\,y) = \\left( " . $this->fracnum_to_str($AB, $vp, "", 1) . " ,\, {$S_ABMD_str} \\right) \).
+                            点 P が点 C に着くときは
+                            \(\displaystyle (x,\,y) = \\left( " . $this->fracnum_to_str($AB + $AD, $vp, "", 1) . " ,\, {$S_ACD_str} \\right) \).                            
+                        </p>
+                        <p>AB 間、BC 間ではそれぞれ \(y\) は \(x\) の一次関数的に変化するので(※)、</p>
+                        <p>点 A での \( (0,\,0) \) と先述の座標を直線で結べばよい。</p>
+                        <p>【(※)補足】</p>
+                        <p>AB 間では、□APMD = △AMD + △APM と分割できる。ここで、△AMD は時間によらず一定である。</p>
+                        <p>一方、△APM は高さ(AD)が一定で、底辺(AP)が時間に比例して増加するので、全体の変化の割合も一定である。</p>
+                        <p>BC 間では、□APMD = △APD + △PMD と分割できる。ここで、△APD は時間によらず一定である。</p>
+                        <p>一方、△PMD は底辺(DM)が一定で、高さ(PC)が時間に比例して現象するので、全体の変化の割合も一定である。</p>
+                    </div>",
             ],
         ];
         $q_index = rand(0,count($questions)-1);
+        // $q_index = 4;
         $question = $questions[$q_index];
 
         // 問題によって解説図を変える。
-        $plot_par_e = $plot_par_q;
-        $plot_con_e = $plot_con_common . "
-            <text x=\"" . ($Mx - 25) . "\" y=\"" . ($My + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
-                M
-            </text>
-        ";
-        //PがAB上にいるとき
+        $plot_par_e = $plot_par_a = $plot_par_q;
+        $plot_con_a = $plot_con_e = "";
+        //△APD：PがAB上にいるとき
         if ($q_index == 0) {
-            $plot_con_e .= "
+            $plot_con_e = $plot_con_q_common . "
                 <circle cx=\"{$sample_Px}\" cy=\"{$sample_Py}\" r=\"5\" fill=\"blue\" />
-                <text x=\"" . ($sample_Px - 10) . "\" y=\"" . ($sample_Py - 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                <text x=\"" . ($sample_Px - 30) . "\" y=\"" . ($sample_Py + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
                     P
                 </text>
-                <path d=\"M {$Ax} {$Ay} L {$sample_Px} {$sample_Py} L {$Mx} {$My} Z\" fill=\"#00FF00A0\" stroke=\"black\" stroke-width=\"1\" />  
+                <path d=\"M {$Ax} {$Ay} L {$sample_Px} {$sample_Py} L {$Dx} {$Dy} Z\" fill=\"#00FF00A0\" fill-opacity=\"0.3\" stroke=\"black\" stroke-width=\"1\" />  
             ";
-        //PがCD上にいるとき
-        } else {
-            $plot_con_e .= "
+        //△APD：PがBC上にいるとき
+        } elseif ($q_index == 1) {
+            $plot_con_e = $plot_con_q_common . "
                 <circle cx=\"{$sample_Px2}\" cy=\"{$sample_Py2}\" r=\"5\" fill=\"blue\" />
-                <text x=\"" . ($sample_Px2 - 10) . "\" y=\"" . ($sample_Py2 - 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                <text x=\"" . ($sample_Px2 - 10) . "\" y=\"" . ($sample_Py2 + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
                     P
                 </text>
-                <path d=\"M {$Ax} {$Ay} L {$sample_Px2} {$sample_Py2} L {$Mx} {$My} Z\" fill=\"#00FF00A0\" stroke=\"black\" stroke-width=\"1\" />  
+                <path d=\"M {$Ax} {$Ay} L {$sample_Px2} {$sample_Py2} L {$Dx} {$Dy} Z\" fill=\"#00FF00A0\" fill-opacity=\"0.3\" stroke=\"black\" stroke-width=\"1\" />  
             ";
+        //△APD：PがCD上にいるとき
+        } elseif ($q_index == 2) {
+            $plot_con_e = $plot_con_q_common . "
+                <circle cx=\"{$sample_Px3}\" cy=\"{$sample_Py3}\" r=\"5\" fill=\"blue\" />
+                <text x=\"" . ($sample_Px3 + 10) . "\" y=\"" . ($sample_Py3 + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                    P
+                </text>
+                <path d=\"M {$Ax} {$Ay} L {$sample_Px3} {$sample_Py3} L {$Dx} {$Dy} Z\" fill=\"#00FF00A0\" fill-opacity=\"0.3\" stroke=\"black\" stroke-width=\"1\" />  
+            ";
+        //△APD：グラフ
+        } elseif ($q_index == 4) {
+            // 解説用のグラフ作成
+            $x_block = $AB * 2 + $AD;
+            $x_unit = $vb_width / ($x_block + 4);
+            $xA = 0;
+            $xB = $x_unit * $AB;
+            $xC = $x_unit * ($AB + $AD);
+            $xD = $x_unit * ($AB * 2 + $AD);
+            $yA = $yD = $vb_height;
+            $yB = $yC = $vb_height / 2;
+            $xB_val_frac = $this->simplify_fraction($AB, $vp);
+            $xB_val_text = ($xB_val_frac['denominator'] == 1)
+                ? $xB_val_frac['numerator']
+                : $xB_val_frac['numerator'] . "/" . $xB_val_frac['denominator'];
+            $xC_val_frac = $this->simplify_fraction($AB + $AD, $vp);
+            $xC_val_text = ($xC_val_frac['denominator'] == 1)
+                ? $xC_val_frac['numerator']
+                : $xC_val_frac['numerator'] . "/" . $xC_val_frac['denominator'];
+            $xD_val_frac = $this->simplify_fraction(2*$AB + $AD, $vp);
+            $xD_val_text = ($xD_val_frac['denominator'] == 1)
+                ? $xD_val_frac['numerator']
+                : $xD_val_frac['numerator'] . "/" . $xD_val_frac['denominator'];
+            $yB_val_frac = $this->simplify_fraction($AB * $AD, 2);
+            $yB_val_text = ($yB_val_frac['denominator'] == 1)
+                ? $yB_val_frac['numerator']
+                : $yB_val_frac['numerator'] . "/" . $yB_val_frac['denominator'];
+            $plot_con_a = $plot_axis_main . "
+                <!-- 関数 -->
+                <path d=\"M{$xA},{$yA} L{$xB},{$yB} L{$xC},{$yC} L{$xD},{$yD} \" stroke=\"black\" stroke-width=\"2\" fill=\"none\"/>
+                <line x1=\"{$xB}\" y1=\"{$yB}\" x2=\"{$xB}\" y2=\"{$yA}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <line x1=\"{$xC}\" y1=\"{$yC}\" x2=\"{$xC}\" y2=\"{$yA}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <line x1=\"{$xB}\" y1=\"{$yB}\" x2=\"{$xA}\" y2=\"{$yB}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <line x1=\"{$xC}\" y1=\"{$yC}\" x2=\"{$xA}\" y2=\"{$yC}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <text x=\"{$xB}\" y=\"" . ($vb_height + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\">
+                    {$xB_val_text}
+                </text>
+                <text x=\"{$xC}\" y=\"" . ($vb_height + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\">
+                    {$xC_val_text}
+                </text>
+                <text x=\"{$xD}\" y=\"" . ($vb_height + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\">
+                    {$xD_val_text}
+                </text>
+                <text x=\"" . -$vb_margin / 2 . "\" y=\"{$yB}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\" dominant-baseline=\"middle\">
+                    {$yB_val_text}
+                </text>
+            ";
+        //□APMD：PがAB上にいるとき
+        } elseif ($q_index == 5) {
+            $plot_con_e = $plot_con_q_common . "
+                <circle cx=\"{$sample_Px}\" cy=\"{$sample_Py}\" r=\"5\" fill=\"blue\" />
+                <text x=\"" . ($sample_Px - 30) . "\" y=\"" . ($sample_Py + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                    P
+                </text>
+                <circle cx=\"{$Mx}\" cy=\"{$My}\" r=\"5\" fill=\"black\" />
+                <text x=\"" . ($Mx - 30) . "\" y=\"" . ($My + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+                    M
+                </text>
+                <path d=\"M {$Ax} {$Ay} L {$sample_Px} {$sample_Py} L {$Mx} {$My} L{$Dx} {$Dy} Z\" fill=\"#00FF00A0\" fill-opacity=\"0.3\" stroke=\"black\" stroke-width=\"1\" />  
+            ";
+        //□APMD：PがBC上にいるとき
+        } elseif ($q_index == 6) {
+            $plot_con_e = $plot_con_q_common . "
+                <circle cx=\"{$sample_Px2}\" cy=\"{$sample_Py2}\" r=\"5\" fill=\"blue\" />
+                <text x=\"" . ($sample_Px2 - 10) . "\" y=\"" . ($sample_Py2 + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+                    P
+                </text>
+                <circle cx=\"{$Mx}\" cy=\"{$My}\" r=\"5\" fill=\"black\" />
+                <text x=\"" . ($Mx - 30) . "\" y=\"" . ($My + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+                    M
+                </text>
+                <path d=\"M {$Ax} {$Ay} L {$sample_Px2} {$sample_Py2} L {$Mx} {$My} L{$Dx} {$Dy} Z\" fill=\"#00FF00A0\" fill-opacity=\"0.5\" stroke=\"black\" stroke-width=\"1\" />  
+                <path d=\"M {$Ax} {$Ay} L {$Bx} {$By} L {$sample_Px2} {$sample_Py2} Z\" fill=\"blue\" fill-opacity=\"0.1\" stroke=\"black\" stroke-width=\"1\" />  
+                <path d=\"M {$Cx} {$Cy} L {$Mx} {$My} L {$sample_Px2} {$sample_Py2} Z\" fill=\"yellow\" fill-opacity=\"0.1\" stroke=\"black\" stroke-width=\"1\" />  
+            ";
+        //□APMD：グラフ
+        } elseif ($q_index == 8) {
+            // 解説用のグラフ作成
+            $x_block = $AB * 2 + $AD;
+            $x_unit = $vb_width / ($x_block + 4);
+            $xA = 0;
+            $xB = $x_unit * $AB;
+            $xC = $x_unit * ($AB + $AD);
+            $xD = $x_unit * ($AB * 2 + $AD);
+            $yA = $yD = $vb_height;
+            $yB = $vb_height * (1/3);
+            $yC = $vb_height * (2/3);
+            $xB_val_frac = $this->simplify_fraction($AB, $vp);
+            $xB_val_text = ($xB_val_frac['denominator'] == 1)
+                ? $xB_val_frac['numerator']
+                : $xB_val_frac['numerator'] . "/" . $xB_val_frac['denominator'];
+            $xC_val_frac = $this->simplify_fraction($AB + $AD, $vp);
+            $xC_val_text = ($xC_val_frac['denominator'] == 1)
+                ? $xC_val_frac['numerator']
+                : $xC_val_frac['numerator'] . "/" . $xC_val_frac['denominator'];
+            $yB_val_frac = $this->simplify_fraction(3 * $AB * $AD, 4);
+            $yB_val_text = ($yB_val_frac['denominator'] == 1)
+                ? $yB_val_frac['numerator']
+                : $yB_val_frac['numerator'] . "/" . $yB_val_frac['denominator'];
+            $yC_val_frac = $this->simplify_fraction($AB * $AD, 2);
+            $yC_val_text = ($yC_val_frac['denominator'] == 1)
+                ? $yC_val_frac['numerator']
+                : $yC_val_frac['numerator'] . "/" . $yC_val_frac['denominator'];
+            $plot_con_a = $plot_axis_main . "
+                <!-- 関数 -->
+                <path d=\"M{$xA},{$yA} L{$xB},{$yB} L{$xC},{$yC} \" stroke=\"black\" stroke-width=\"2\" fill=\"none\"/>
+                <line x1=\"{$xB}\" y1=\"{$yB}\" x2=\"{$xB}\" y2=\"{$yA}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <line x1=\"{$xC}\" y1=\"{$yC}\" x2=\"{$xC}\" y2=\"{$yA}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <line x1=\"{$xB}\" y1=\"{$yB}\" x2=\"{$xA}\" y2=\"{$yB}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <line x1=\"{$xC}\" y1=\"{$yC}\" x2=\"{$xA}\" y2=\"{$yC}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\"/>
+                <text x=\"{$xB}\" y=\"" . ($vb_height + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\">
+                    {$xB_val_text}
+                </text>
+                <text x=\"{$xC}\" y=\"" . ($vb_height + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\">
+                    {$xC_val_text}
+                </text>
+                <text x=\"" . -$vb_margin / 2 . "\" y=\"{$yB}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\" dominant-baseline=\"middle\">
+                    {$yB_val_text}
+                </text>
+                <text x=\"" . -$vb_margin / 2 . "\" y=\"{$yC}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" text-anchor=\"middle\" dominant-baseline=\"middle\">
+                    {$yC_val_text}
+                </text>
+            ";
+        } else {
         }
-
-        $unitname = "動く点P";
-        return view('workbook.unit_template', compact('unitname','question','plot_par_q','plot_con_q','plot_par_e','plot_con_e'));
+        return compact('question','plot_par_q','plot_con_q','plot_par_a','plot_con_a','plot_par_e','plot_con_e');
     }
+    // backup
+    // public function get_moving_p() {
+    //     // 変数
+    //     $vp = rand(1, 2);   // 点Pの速さ。
+    //     $AB = $vp * rand(4, 6);  //ABの長さ。
+    //     $AD = rand(2, 4); //ADの長さ。
+
+    //     // グラフ描画用
+    //     $size = 300;    //viewportの大きさ
+    //     $val_size = $AB * 1.4; //実際の座標の大きさ
+    //     $scale = $size / $val_size; //縮尺
+
+    //     $p_AB = $AB*$scale;
+    //     $p_AD = $AD*$scale;
+    //     $Ax = -$p_AB / 2;
+    //     $Ay = -$p_AD / 2;
+    //     $sample_Px = $Ax + (2/3)*$p_AB;
+    //     $sample_Py = $Ay; 
+    //     $sample_Px2 = $Ax + (2/3)*$p_AB;
+    //     $sample_Py2 = -$Ay; 
+    //     $Bx = -$Ax;
+    //     $By = $Ay;
+    //     $Cx = $Bx;
+    //     $Cy = -$By;
+    //     $Dx = $Ax;
+    //     $Dy = $Cy;
+    //     $Mx = $Ax;
+    //     $My = 0;
+
+    //     $AM_str = $this->fracnum_to_str($AD, 2, "", 1);  //AMの長さ（解説用文字列）
+    //     $AP1_str = $this->num_to_str($vp, 1, 1);    //AB上にPがあるときのAP
+    //     $S1_str = $this->fracnum_to_str($vp*$AD, 4, "x", 1);   //AB上にPがあるときの面積
+    //     $vp2_str = $this->num_to_str($vp, 1, 1);
+    //     $S2_1_str = $this->fracnum_to_str($AD*(2*$AB + $AD), 4, "", 1);   //AC上にPがあるときの面積（１項目）
+    //     $S2_2_str = $this->fracnum_to_str($AD*$vp, 4, "x", 1);   //AC上にPがあるときの面積（２項目）
+
+    //     // プロット用パラメータ
+    //     $w_full = $size;
+    //     $w_half = $size / 2;
+
+    //     $plot_par_q = [
+    //         'w_full' => $w_full,
+    //         'w_half' => $w_half,
+    //     ];
+
+    //     $plot_con_common = "   
+    //         <rect x=\"{$Ax}\" y=\"{$Ay}\" width=\"{$p_AB}\" height=\"{$p_AD}\" stroke=\"black\" fill=\"transparent\"/>
+    //         <text x=\"" . ($Ax - 20) . "\" y=\"{$Ay}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+    //             A
+    //         </text>
+    //         <text x=\"" . ($Bx + 10) . "\" y=\"{$By}\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+    //             B
+    //         </text>
+    //         <text x=\"" . ($Cx + 10) . "\" y=\"" . ($Cy + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+    //             C
+    //         </text>
+    //         <text x=\"" . ($Dx - 20) . "\" y=\"" . ($Dy + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+    //             D
+    //         </text>
+    //     ";
+    //     $plot_con_q = $plot_con_common . "
+    //         <circle cx=\"{$sample_Px}\" cy=\"{$sample_Py}\" r=\"5\" fill=\"blue\" />
+    //         <text x=\"" . ($sample_Px - 10) . "\" y=\"" . ($sample_Py + 30) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+    //             P
+    //         </text>
+    //         <text x=\"" . ($sample_Px - 30) . "\" y=\"" . ($sample_Py - 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+    //             {$vp} cm/s →
+    //         </text>        
+    //     ";
+
+
+    //     // q：問、a：答、e：解説
+    //     // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）、5:グラフ描画
+    //     $q_common = "<p>下図の長方形 ABCD で、点 P が A → B → C → D の順に、秒速 {$vp} cm で進む。</p>
+    //                     <p>また、AD の中点を M とし、P が A を出発してから \(x\) 秒後の \(\\triangle\)APM の面積を \(y\) cm\(^2\) とする。</p>";
+    //     $questions = [
+    //         [
+    //             'q_type' => 6,
+    //             'q' => "{$q_common}
+    //                     <p>AB = {$AB} cm、AD = {$AD} cm で、点 P が AB 上にいるとき、\(y\) を \(x\) の式で表しなさい。</p>
+    //                     ",
+    //             'a_type' => 2,
+    //             'a' => "y={$S1_str}",
+    //             'e_type' => 6,
+    //             'e' => "<p>\(\displaystyle \mathrm{AP} = {$AP1_str}x \,\mathrm{cm、AM = \\frac{\,AD\,}{2} } = {$AM_str}\,\mathrm{cm}\,なので、\)</p>
+    //                     <p>\(\displaystyle y = \\frac{1}{\,2\,}\mathrm{AP} \\times \mathrm{AM} 
+    //                             = \\frac{1}{\,2\,} \\times {$AP1_str}x \\times {$AM_str} = {$S1_str} \).</p>
+    //                     ",
+    //         ],
+    //         [
+    //             'q_type' => 6,
+    //             'q' => "{$q_common}
+    //                     <p>AB = {$AB} cm、AD = {$AD} cm で、点 P が CD 上にいるとき、\(y\) を \(x\) の式で表しなさい。</p>
+    //                     ",
+    //             'a_type' => 2,
+    //             'a' => "y={$S2_1_str} - {$S2_2_str}",
+    //             'e_type' => 6,
+    //             'e' => "<p>\(\mathrm{DP = (AB + BC + CD)} - {$vp2_str}x = " . 2*$AB + $AD . " - {$vp2_str}x\,と表せる。\)</p>
+    //                     <p>\(\displaystyle \mathrm{AM = \\frac{\,AD\,}{2} } = {$AM_str}\,\mathrm{cm}\,なので、\)</p>
+    //                     <p>\(\displaystyle y = \\frac{1}{\,2\,}\mathrm{AM} \\times \mathrm{DP} 
+    //                             = \\frac{1}{\,2\,} \\times {$AM_str} \\times (" . (2*$AB + $AD) . " - {$vp2_str}x) = {$S2_1_str} - {$S2_2_str} \).</p>
+    //                     ",
+    //         ],
+    //     ];
+    //     $q_index = rand(0,count($questions)-1);
+    //     $question = $questions[$q_index];
+
+    //     // 問題によって解説図を変える。
+    //     $plot_par_e = $plot_par_q;
+    //     $plot_con_e = $plot_con_common . "
+    //         <text x=\"" . ($Mx - 25) . "\" y=\"" . ($My + 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" >
+    //             M
+    //         </text>
+    //     ";
+    //     //PがAB上にいるとき
+    //     if ($q_index == 0) {
+    //         $plot_con_e .= "
+    //             <circle cx=\"{$sample_Px}\" cy=\"{$sample_Py}\" r=\"5\" fill=\"blue\" />
+    //             <text x=\"" . ($sample_Px - 10) . "\" y=\"" . ($sample_Py - 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+    //                 P
+    //             </text>
+    //             <path d=\"M {$Ax} {$Ay} L {$sample_Px} {$sample_Py} L {$Mx} {$My} Z\" fill=\"#00FF00A0\" stroke=\"black\" stroke-width=\"1\" />  
+    //         ";
+    //     //PがCD上にいるとき
+    //     } else {
+    //         $plot_con_e .= "
+    //             <circle cx=\"{$sample_Px2}\" cy=\"{$sample_Py2}\" r=\"5\" fill=\"blue\" />
+    //             <text x=\"" . ($sample_Px2 - 10) . "\" y=\"" . ($sample_Py2 - 10) . "\" font-weight=\"bold\" font-size=\"22\" fill=\"blue\" >
+    //                 P
+    //             </text>
+    //             <path d=\"M {$Ax} {$Ay} L {$sample_Px2} {$sample_Py2} L {$Mx} {$My} Z\" fill=\"#00FF00A0\" stroke=\"black\" stroke-width=\"1\" />  
+    //         ";
+    //     }
+
+    //     return compact('question','plot_par_q','plot_con_q','plot_par_e','plot_con_e');
+    // }
 
     // 四分位数と箱ひげ図
     public function data_analysisJ2() {
@@ -10731,7 +11207,7 @@ class WorkbookController extends Controller
     // 入試　問３
     public function math_entrance_exam_3() {
         $unitname = "問３";
-        $idx = rand(0, 2);
+        $idx = rand(0, 3);
         switch ($idx) {
             case 0:
                 $result = $this->get_quadratic_function_application01(); // 交点と三角形の面積
@@ -10741,6 +11217,9 @@ class WorkbookController extends Controller
                 break;
             case 2:
                 $result = $this->get_coordinate_on_graph();  // グラフ上の点の座標
+                break;
+            case 3:
+                $result = $this->get_moving_P();  // 動く点P
                 break;
         }
         $question = $result['question'];
