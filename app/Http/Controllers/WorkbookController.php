@@ -15374,7 +15374,7 @@ class WorkbookController extends Controller
         $m = $v * $rho_m;   // おもりの質量(g)
 
         $rho_w = 1;    // 水の密度(g/cm3)
-        $d = ($M + $m - $v) / $S;   // 水面から船底までの深さ(cm)
+        $d = round(($M + $m - $v) / $S, 2);   // 水面から船底までの深さ(cm)
         $F_down = ($M + $m)/100;    // 重力（100gあたり1Nとする）
         $F_up = ($rho_w * ($S * $d + $v) / 1000) * 10;
 
@@ -15446,6 +15446,7 @@ class WorkbookController extends Controller
                             <p>無視できるものとし、100 g の物体に働く重力を 1 N、水の密度は 1 g/cm<sup>3</sup> とする。</p>
                             <p>また、水面下で水以外の物体が占める体積（物体が押しのけた水の体積）を V cm<sup>3</sup>とするとき、</p>
                             <p>物体に働く浮力は V cm<sup>3</sup> の水に働く重力と等しいと考えてよい（アルキメデスの原理）。</p>
+                            <p>(※)答えが割り切れないときは、小数点以下第２位までの値で答えること。</p>
                         </div>",
                 'a_type' => 2,
                 'a' => "{$d}\,\mathrm{cm}",
