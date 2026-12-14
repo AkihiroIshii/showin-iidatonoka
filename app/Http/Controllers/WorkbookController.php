@@ -14501,7 +14501,7 @@ class WorkbookController extends Controller
         return view('workbook.unit_template', compact('unitname','question','subject','flags','plot_par_q','plot_con_q'));
     }
 
-    // 電熱線と水温上昇
+    // ☆電熱線と水温上昇
     public function heat_to_water(Request $request) {
         // $i1 = 0.2 * rand(1, 3);
         $i1 = rand(2, 4);
@@ -14669,7 +14669,7 @@ class WorkbookController extends Controller
         ];
         $q_index = rand(0,count($questions)-1);
         $question = $questions[$q_index];
-        $unitname = "電熱線と水温上昇";
+        $unitname = "☆電熱線と水温上昇";
         return view('workbook.unit_template', compact('unitname','question','plot_par_q','plot_con_q'));
     }
 
@@ -15362,6 +15362,114 @@ class WorkbookController extends Controller
         $q_index = rand(0,count($questions)-1);
         $question = $questions[$q_index];
         return compact('question');
+    }
+
+    // ☆浮力
+    public function buoyancy(Request $request) {
+        $M = 20 * rand(2, 8);  // 船の質量(g)
+        $S = 50 * rand(1, 4);   // 船の底面積(cm2)
+
+        $v = 100;   // おもりの体積(cm3)
+        $rho_m = 1.5 * rand(1, 4);    // おもりの密度(g/cm3)
+        $m = $v * $rho_m;   // おもりの質量(g)
+
+        $rho_w = 1;    // 水の密度(g/cm3)
+        $d = ($M + $m - $v) / $S;   // 水面から船底までの深さ(cm)
+        $F_down = ($M + $m)/100;    // 重力（100gあたり1Nとする）
+        $F_up = ($rho_w * ($S * $d + $v) / 1000) * 10;
+
+        $f_down = ($M + $m) * 0.01; // 重力
+
+
+        /***** 問題によって図を作成 *****/
+        // グラフ描画用
+        $vb_width = 300;    //viewportの大きさ
+        $vb_height = 300;
+        $margin = 50;
+        $plot_width = ($vb_width - 2 * $margin);
+        $plot_height = ($vb_height - 2 * $margin);
+
+        $plot_par_q = [
+            'width' => $vb_width,
+            'height' => $vb_height,
+        ];
+
+        // 回路図共通部品の定義
+        $plot_con_q_common = "
+            <defs>
+                <!-- 力の矢印 -->
+                <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\"
+                    markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">
+                    <path d=\"M0,0 L10,5 L0,10 Z\" fill=\"black\"/>
+                </marker>
+                <!-- 船 -->
+                <g id=\"ship\" fill=\"white\" stroke=\"black\" stroke-width=\"2\">
+                    <path
+                        d=\"M0 0 L 0 ". $margin * (3/2). 
+                            " L " . $plot_width . " " . $margin * (3/2) . 
+                            " L " . $plot_width . " " . 0 . 
+                            "\" stroke=\"black\" stroke-width=\"2\" fill=\"white\"/>
+                </g>
+                <!-- おもり -->
+                <g id=\"weight\" fill=\"gray\" stroke=\"black\" stroke-width=\"2\">
+                    <rect x=\"-20\" y=\"5\" width=\"40\" height=\"50\"/>
+                </g>
+            </defs>
+            ";
+
+        // 回路
+        $plot_con_q = $plot_con_q_common . "
+            <!-- 水 -->
+            <rect x=\"" . $margin / 2 . "\" y=\"" . $margin * (3/2) . "\" width=\"" . $margin + $plot_width . "\" height=\"" . $plot_height . "\" stroke=\"none\" stroke-width=\"2\" fill=\"blue\" fill-opacity=\"0.2\"/>
+            <!-- 垂れ糸 -->
+            <line x1=\"" . $vb_width / 2 . "\" y1=\"" . $margin * 2 . "\" x2=\"" . $vb_width / 2 . "\" y2=\"" . $margin * 4 . "\" stroke=\"black\" stroke-width=\"1\" />
+            <!-- 船 -->
+            <use href=\"#ship\" x=\"" . $margin . "\" y=\"" . $margin . "\"/>
+            <!-- おもり -->
+            <use href=\"#weight\" x=\"" . $vb_width * (1/2) . "\" y=\"" . $vb_height / 2 . "\"/>
+            <!-- 船底から水面までの高さ -->
+            <line x1=\"" . $margin * (5/4) . "\" y1=\"" . $margin * (3/2) . "\" x2 =\"" . $margin * (5/4) . "\" y2=\"" . $margin * (5/2) . "\" stroke=\"black\" stroke-width=\"2\" marker-start=\"url(#arrow)\" marker-end=\"url(#arrow)\"/>
+            <text x=\"" . $margin * (3/2) . "\" y=\"" . $margin * 2 . "\" font-weight=\"bold\" font-size=\"22\" fill=\"black\" dominant-baseline=\"middle\">
+                d [cm]
+            </text>
+        ";
+
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）
+        $questions = [
+            [
+                'q_type' => 7,
+                'q' => "<div class=\"leading-[2] mb-4\">
+                            <p>直方体の船が水に浮かんで静止しており、底面積は {$S} cm<sup>2</sup> で質量は {$M} g である。</p>
+                            <p>また、船底には質量 {$m} g、体積 {$v} cm<sup>3</sup> のおもりが吊るされている。</p>
+                            <p><span class=\"underline\">船底から水面までの高さ d [cm] を求めなさい</span>。ただし、おもりを吊るすひもの質量は</p>
+                            <p>無視できるものとし、100 g の物体に働く重力を 1 N、水の密度は 1 g/cm<sup>3</sup> とする。</p>
+                            <p>また、水面下で水以外の物体が占める体積（物体が押しのけた水の体積）を V cm<sup>3</sup>とするとき、</p>
+                            <p>物体に働く浮力は V cm<sup>3</sup> の水に働く重力と等しいと考えてよい（アルキメデスの原理）。</p>
+                        </div>",
+                'a_type' => 2,
+                'a' => "{$d}\,\mathrm{cm}",
+                'e_type' => 3,
+                'e' => "<div class=\"leading-[2]\">
+                            <p>アルキメデスの原理を使った解法は高校レベルであり、中学では表から比例する量を読み取って考えさせることが多い。</p>
+                            <p>しかし、表の値だけから推測してよいのか不安になる人もいると思い、原理から考える問題を用意することにした。</p>
+                            <p class=\"mt-4\">さて、船が静止しているので、船およびおもり全体に働く<span class=\"underline\">重力 F<sub>↓</sub> と、浮力 F<sub>↑</sub> は釣り合っている</span>。</p>
+                            <p>船の質量が {$M} g、おもりの質量が {$m} g なので、全体の質量は " . $M + $m . " g。</p>
+                            <p>100 g あたり 1 N の重力がかかる（1 g あたり 0.01 N）ので、<span class=\"underline\">F<sub>↓</sub> = " . $M + $m . " × 0.01 = {$f_down} [N]</span>。</p>
+                            <p>次に、アルキメデスの原理に従って浮力を考える。物体が押しのけた水の体積 V は、</p>
+                            <p>船体（水面下の部分のみ）とおもりの体積の和である。船体（水面下）の体積は、</p>
+                            <p>船底の面積 × 沈んだ深さ = {$S} [cm<sup>2</sup>] × d [cm] = {$S}d [cm<sup>3</sup>] であるから、</p>
+                            <p><span class=\"underline\">V = ({$S}d + {$v})[cm<sup>3</sup>]</span>。浮力はこれと同体積の水に働く重力と等しく、</p>
+                            <p>水の密度が 1 g/cm<sup>3</sup> であることから V [cm<sup>3</sup>] の水の質量は V [g] なので、</p>
+                            <p><span class=\"underline\">F<sub>↑</sub> = V × 0.01 = ({$S}d + {$v}) × 0.01 = (" . $S * 0.01 . "d + " . $v * 0.01 . ") [N]</span>。</p>
+                            <p>F<sub>↑</sub> = F<sub>↓</sub> より、" . $S * 0.01 . "d + " . $v * 0.01 . " = {$f_down}。これを解けば、d = {$d} [cm]。</p>
+                        </div>",
+            ],
+        ];
+        $q_index = rand(0,count($questions)-1);
+        $question = $questions[$q_index];
+        $unitname = "☆浮力";
+        return view('workbook.unit_template', compact('unitname','question','plot_par_q','plot_con_q'));
     }
 
     // 理科 用語の理解

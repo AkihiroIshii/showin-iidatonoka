@@ -671,7 +671,7 @@
                                     <a href="{{route('workbook.electric_circuit')}}">電気回路</a>
                                 </x-button-link>
                                 <x-button-link color="green">
-                                    <a href="{{route('workbook.heat_to_water')}}">電熱線と水温上昇</a>
+                                    <a href="{{route('workbook.heat_to_water')}}">☆電熱線と水温上昇</a>
                                 </x-button-link>
                             </div>
                         </x-td>
@@ -679,6 +679,9 @@
                             <div class="flex flex-wrap gap-4">
                                 <x-button-link color="green">
                                     <a href="{{route('workbook.work_energy')}}">仕事とエネルギー</a>
+                                </x-button-link>
+                                <x-button-link color="green">
+                                    <a href="{{route('workbook.buoyancy')}}">☆浮力</a>
                                 </x-button-link>
                             </div>
                         </x-td>

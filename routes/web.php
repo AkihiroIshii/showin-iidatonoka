@@ -624,6 +624,8 @@ Route::get('workbook/reagent', [WorkbookController::class, 'reagent'])
 ->middleware(['auth', 'verified'])->name('workbook.reagent');
 Route::get('workbook/work_energy', [WorkbookController::class, 'work_energy'])
 ->middleware(['auth', 'verified'])->name('workbook.work_energy');
+Route::get('workbook/buoyancy', [WorkbookController::class, 'buoyancy'])
+->middleware(['auth', 'verified'])->name('workbook.buoyancy');
 Route::get('workbook/science_terms_all', [WorkbookController::class, 'science_terms_all'])
 ->middleware(['auth', 'verified'])->name('workbook.science_terms_all');
 // 社会
