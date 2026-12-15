@@ -8,7 +8,7 @@ Alpine.start();
 
 import $ from 'jquery';
 import Chart from 'chart.js/auto';
-
+import BigNumber from 'bignumber.js';
 
 // chart.jsの表示用グローバル変数
 let myChart1 = null;
@@ -73,6 +73,9 @@ $(function () {
                 break;
             case 'joukowski':
                 joukowski();
+                break;
+            case 'standard_map':
+                standard_map();
                 break;
         }
     });
@@ -2530,7 +2533,176 @@ function joukowski() {
     });
 };
 
+/*******************************************************
+* 標準写像
+********************************************************/
+function standard_map() {
+    // 入力パラメータを取得して数値に変換
+    var p0 = new BigNumber($("#para_p0").val());
+    var theta0 = new BigNumber($("#para_theta0").val());
+    var k = new BigNumber($("#para_k").val());
+    var n = Number($("#para_n").val());
 
+    // n < 1 または n > 100000 の場合は警告メッセージを表示して処理終了
+    if ( n < 1 | n > 100000 ) {
+    alert("nは100000以下の自然数を設定してください");
+    exit;
+    }
+    
+    // nステップ分の座標を計算して配列に格納
+    var p1 = new BigNumber(p0);
+    var theta1 = new BigNumber(theta0);
+    let p2 = new BigNumber(0);
+    let theta2 = new BigNumber(0);
+    var plot_p = 0.0;
+    var plot_theta = 0.0;
+    var plot_data = [];
+    let x, y;
+
+    plot_theta = theta0.toNumber();
+    plot_p = p0.toNumber();
+    
+    for ( var i = 1; i <= n; i++) {
+        p2 = p1.plus(k.times(Math.sin(theta1)));
+        p2 = p2.modulo(2*Math.PI);
+        if (p2 < 0) {
+            p2 = p2.plus(2*Math.PI);
+        }
+        
+        theta2 = theta1.plus(p2);
+        theta2 = theta2.modulo(2*Math.PI);
+        if (theta2 < 0) {
+            theta2 = theta2.plus(2*Math.PI);
+        }
+        
+        x = theta2.toNumber();
+        y = p2.toNumber();
+
+        plot_data.push({x,y});
+        
+        p1 = p2;
+        theta1 = theta2;
+    }
+
+    // // canvas にグラフを表示
+    // var ctx = document.getElementById('chart_plot').getContext('2d');
+    // var chart_plot = new Chart(ctx, {
+    // type: 'scatter',
+    // data: {
+    //     datasets: [
+    //     {
+    //         type: 'scatter',
+    //         data: plot_data,
+    //         label: 'n step development',
+    //         fill: false,
+    //         borderColor: 'rgba(0,0,0,0)',
+    //         pointRadius: 0.5,
+    //         pointBorderColor: 'black'
+    //     }
+    //     ]
+    // },
+    // options: {
+    //     scales: {
+    //     xAxes: [{
+    //         type: 'linear',
+    //         position: 'bottom',
+    //         ticks: {
+    //         min: 0.0,
+    //         max: 2*Math.PI
+    //         }
+    //     }],
+    //     yAxes: [{
+    //         ticks: {
+    //         min: 0.0,
+    //         max: 2*Math.PI
+    //         }
+    //     }]
+    //     }
+    // }
+    // });
+
+    // canvasのサイズを設定
+    // var w = 20;
+    // var h = w;
+    // $('#chart_plot').attr('width', w);
+    // $('#chart_plot').attr('height', h);
+
+    // 計算してグラフを書く関数を呼ぶ
+    var ctx1 = document.getElementById('chart_plot').getContext('2d');
+    myChart1 = new Chart(ctx1, {
+        type: 'scatter',
+        data: {
+            datasets: [
+                {
+                    label: 'n step development',
+                    pointRadius: 0.1, // 点の半径
+                    borderColor: "black",
+                    backgroundColor: "rgba(0,0,128,0.5)",
+                    data: plot_data,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: 
+                {
+                    type: 'linear',
+                    min: 0,
+                    max: 2*Math.PI,
+                    ticks: {
+                        stepSize: Math.PI / 2,
+                        autoSkip: false,
+                        callback: function(value) {
+                            const n = Math.round(value / (Math.PI / 2));
+
+                            if (n === 0) return '0';
+                            if (n === 1) return 'π/2';
+                            if (n === -1) return '-π/2';
+
+                            if (n % 2 === 0) {
+                                return (n < 0 ? '-' : '') +
+                                    (Math.abs(n) / 2 === 1 ? '' : Math.abs(n) / 2) +
+                                    'π';
+                            }
+
+                            return (n < 0 ? '-' : '') +
+                                Math.abs(n) + 'π/2';
+                        }
+                    }
+                }
+                ,
+                y:
+                {
+                    min: 0,
+                    max: 2*Math.PI,
+                    ticks: {
+                        stepSize: Math.PI / 2,
+                        autoSkip: false,
+                        callback: function(value) {
+                            const n = Math.round(value / (Math.PI / 2));
+
+                            if (n === 0) return '0';
+                            if (n === 1) return 'π/2';
+                            if (n === -1) return '-π/2';
+
+                            if (n % 2 === 0) {
+                                return (n < 0 ? '-' : '') +
+                                    (Math.abs(n) / 2 === 1 ? '' : Math.abs(n) / 2) +
+                                    'π';
+                            }
+
+                            return (n < 0 ? '-' : '') +
+                                Math.abs(n) + 'π/2';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
 
 // window.Echo = new Echo({
 //     broadcaster: 'reverb',

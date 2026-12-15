@@ -712,6 +712,8 @@ Route::get('workbook/js_joukowski', [WorkbookController::class, 'js_joukowski'])
 ->middleware(['auth', 'verified'])->name('workbook.js_joukowski');
 Route::get('workbook/js_matrix_notation', [WorkbookController::class, 'js_matrix_notation'])
 ->middleware(['auth', 'verified'])->name('workbook.js_matrix_notation');
+Route::get('workbook/js_standard_map', [WorkbookController::class, 'js_standard_map'])
+->middleware(['auth', 'verified'])->name('workbook.js_standard_map');
 
 /*************** 単元別学習　ここまで *************************/
 

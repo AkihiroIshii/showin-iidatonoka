@@ -19305,4 +19305,61 @@ class WorkbookController extends Controller
         $unitname = "行列の積と成分表記";
         return view('workbook.unit_js_template', compact('unitname','sentence','jsAction','disp_con'));
     }
+
+    // 標準写像
+    public function js_standard_map() {
+            // <figure><img class=""aligncenter wp-image-1867 size-medium" src="https://life-research.net/wp-content/uploads/2022/07/926d3ced825dad50ad43dadb92e3fbe1-300x291.jpeg" alt="ジューコフスキー変換前の円" width="300" height="291" /><figcaption><a href="https://honto.jp/ebook/pd_26273726.html" target="_blank" rel="noopener noreferrer">図の出典：『高校数学でわかる流体力学　ベルヌーイの定理から翼に働く揚力まで』講談社/竹内淳</a></figcaption></figure>
+        $sentence = "
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">概要</h3>
+            <div>
+                <p>カオスの性質を比較的容易に確認できる写像として、次に示す標準写像が知られています。</p>
+                <div>
+                    \\[
+                        \\begin{aligned}
+                            p_{n+1} &= p_n + k\sin\\theta_n \\\\ 
+                            \\theta_{n+1} &= \\theta_n + p_{n+1} 
+                        \\end{aligned}
+                    \\]
+                </div>
+                <p>ここでは、\( \\theta,\, p \) それぞれについて周期的境界条件を課した \( [0,2\pi] \) の領域内で写像を繰り返すことを考えます。</p>
+            </div>            
+            <h4 class=\"text-xl font-bold mt-4\">標準写像の性質を理解するヒント</h4>
+            <div>
+                <ul class=\"pl-6 list-disc\">
+                    <li>\( n \) は最大 \( 100,000 \) まで設定できますが、計算に時間がかかります。まず \( n = 10,000 \) 程度で試してください。</li>
+                    <li>
+                        <p>\( k=1.1 \) のとき、次の３種類の初期値 \( (\\theta_0, p_0) = (2.0, 0.0),(1.4, 2.0),(1.4, 2.5) \) について \(n\) ステップの振る舞いの違いを見てみましょう。</p>
+                    </li>
+                    <li>計算に時間がかかりますが、\(k=1,1\) で \((\\theta_0, p_0)=(1.4, 2.5)\)を \(n = 40,000 \) ステップ以上計算すると、空間全体の構造が見えてきます。</li>
+                    <li>\(n\) を \(40,000\)以上に固定し、\((\\theta_0, p_0)=(1.4, 2.5)\)&nbsp;に対して\(k=1,1, k=1.3, k=1.5, k=2.0...\)&nbsp;と大きくして空間構造の変化を見てみましょう。</li>
+                    <li>白くぽっかり空いた空間内に初期値を設定すると、その空間内にとどまることを確認しましょう。</li>
+                </ul>
+            </div>
+
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">初期値 \( \\theta_0, p_0 \) とパラメータの設定</h3>
+            <div class=\"pl-4\">
+                <p>パラメータを入力して「表示」を押してください。</p>
+                <div class=\"set_parameters\">
+                    <p>\( \\theta_0 = \) <input id=\"para_theta0\" class=\"parameter\" type=\"number\" min=\"0\" max=\"6.2\" step=\"0.1\" value=\"1.4\"> \(( 0 \leq \\theta_0 \leq 2\pi )\)</p>
+                    <p>\( p_0 = \) <input id=\"para_p0\" class=\"parameter\" type=\"number\" min=\"0\" max=\"6.2\" step=\"0.1\" value=\"2.5\"> \(( 0 \leq p_0 \leq 2\pi )\)</p>
+                    <p>カオスパラメータ \( k = \) <input id=\"para_k\" class=\"parameter\" type=\"number\" min=\"0\" max=\"30\" step=\"0.1\" value=\"1.1\"></p>
+                    <p>ステップ数（写像の回数） \( n = \) <input id=\"para_n\" class=\"parameter\" type=\"number\" min=\"0\" max=\"100000\" value=\"10000\"></p>
+                </div>
+            </div>
+        ";
+
+        $disp_con = "
+            ———- 表示ここから ———-
+            <p class=\"text-center\">横軸が \(\\theta\)、縦軸が \(p\) です。\((\\theta_0,\,p_0)～(\\theta_n,\,p_n)\) の全データがプロットされます。</p>
+            <div class=\"m-auto\" style=\"width: 400px; height: 400px;\">
+                <canvas id=\"chart_plot\"></canvas>
+            </div>
+            ———- 表示ここまで ———-
+        ";
+
+        $jsAction = "standard_map";
+        $unitname = "標準写像";
+        return view('workbook.unit_js_template', compact('unitname','sentence','jsAction','disp_con'));
+    }
 }

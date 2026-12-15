@@ -555,7 +555,7 @@
 
 
             <!---------------------------------------- 理科 ---------------------------------------->
-            <x-h3 color="green">理科</x-h3>
+            <x-h3 color="green">中学理科</x-h3>
             <table class="border-separate border border-slate-400 m-auto table-fixed">
                 <thead>
                     <tr class="bg-gray-300">
@@ -716,7 +716,7 @@
 
 
             <!---------------------------------------- 社会 ---------------------------------------->
-            <x-h3 id="society" color="yellow">社会（計算）</x-h3>
+            <x-h3 id="society" color="yellow">中学社会（計算）</x-h3>
             <table class="border-separate border border-slate-400 m-auto table-fixed">
                 <thead>
                     <tr class="bg-gray-300">
@@ -915,25 +915,25 @@
                                     <a href="{{route('workbook.js_euclidean_algorithm')}}">ユークリッドの互除法</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_log_graph')}}">対数のグラフ</a>
+                                    <a href="{{route('workbook.js_log_graph')}}">\(y=\log_a x\)</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_plane_map_projection')}}">地球の陸地を平面地図に投影したときの拡大率を求める</a>
+                                    <a href="{{route('workbook.js_plane_map_projection')}}">球面⇒円筒への投影</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_n_ary_numeral')}}">十進数から \(n\) 進数への変換</a>
+                                    <a href="{{route('workbook.js_n_ary_numeral')}}">十進数⇒ \(n\) 進数</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_series_sums_vs_integrals')}}">級数和と積分</a>
+                                    <a href="{{route('workbook.js_series_sums_vs_integrals')}}">\(\Sigma\) and \(\int\)</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_superposition_sine_waves')}}">正弦波の重ね合わせ</a>
+                                    <a href="{{route('workbook.js_superposition_sine_waves')}}">\(\sin(mx) + \sin (nx)\)</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_make_harmony')}}">３つの音波を重ねて和音をつくる♪</a>
+                                    <a href="{{route('workbook.js_make_harmony')}}">和音の波形</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_sin_cos_integral')}}">三角関数を任意の区間で積分する</a>
+                                    <a href="{{route('workbook.js_sin_cos_integral')}}">\(\int_a^b \sin(mx) dx\)</a>
                                 </x-button-link>
                             </div>
                         </x-td>
@@ -946,10 +946,13 @@
                                     <a href="{{route('workbook.js_sin_cos_orthogonality')}}">三角関数の内積と直交性</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
-                                    <a href="{{route('workbook.js_joukowski')}}">円形を翼形に写す〜ジューコフスキー変換〜</a>
+                                    <a href="{{route('workbook.js_joukowski')}}">ジューコフスキー変換</a>
                                 </x-button-link>
                                 <x-button-link color="orange">
                                     <a href="{{route('workbook.js_matrix_notation')}}">行列の積と成分表記</a>
+                                </x-button-link>
+                                <x-button-link color="orange">
+                                    <a href="{{route('workbook.js_standard_map')}}">標準写像</a>
                                 </x-button-link>
                             </div>
                         </x-td>
