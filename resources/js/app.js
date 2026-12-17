@@ -9,6 +9,7 @@ Alpine.start();
 import $ from 'jquery';
 import Chart from 'chart.js/auto';
 import BigNumber from 'bignumber.js';
+import { vec4, mat4 } from 'gl-matrix';
 
 // chart.jsの表示用グローバル変数
 let myChart1 = null;
@@ -76,6 +77,15 @@ $(function () {
                 break;
             case 'standard_map':
                 standard_map();
+                break;
+            case 'taylor_series':
+                taylor_series();
+                break;
+            case 'weibull_distribution':
+                weibull_distribution();
+                break;
+            case 'markov_process':
+                markov_process();
                 break;
         }
     });
@@ -2584,49 +2594,6 @@ function standard_map() {
         theta1 = theta2;
     }
 
-    // // canvas にグラフを表示
-    // var ctx = document.getElementById('chart_plot').getContext('2d');
-    // var chart_plot = new Chart(ctx, {
-    // type: 'scatter',
-    // data: {
-    //     datasets: [
-    //     {
-    //         type: 'scatter',
-    //         data: plot_data,
-    //         label: 'n step development',
-    //         fill: false,
-    //         borderColor: 'rgba(0,0,0,0)',
-    //         pointRadius: 0.5,
-    //         pointBorderColor: 'black'
-    //     }
-    //     ]
-    // },
-    // options: {
-    //     scales: {
-    //     xAxes: [{
-    //         type: 'linear',
-    //         position: 'bottom',
-    //         ticks: {
-    //         min: 0.0,
-    //         max: 2*Math.PI
-    //         }
-    //     }],
-    //     yAxes: [{
-    //         ticks: {
-    //         min: 0.0,
-    //         max: 2*Math.PI
-    //         }
-    //     }]
-    //     }
-    // }
-    // });
-
-    // canvasのサイズを設定
-    // var w = 20;
-    // var h = w;
-    // $('#chart_plot').attr('width', w);
-    // $('#chart_plot').attr('height', h);
-
     // 計算してグラフを書く関数を呼ぶ
     var ctx1 = document.getElementById('chart_plot').getContext('2d');
     myChart1 = new Chart(ctx1, {
@@ -2704,15 +2671,579 @@ function standard_map() {
     });
 }
 
-// window.Echo = new Echo({
-//     broadcaster: 'reverb',
-//     host: window.location.hostname + ':6001' // .envのREVERB_PORTに合わせて
-// });
+/*******************************************************
+* テイラー展開と収束半径
+********************************************************/
+// 階乗
+function fact(n) {
+    let res = 1;
+    for (let i = 1; i <= n; i++) {
+        res *= i;
+    }
+    return res;
+}
+function taylor_series() {  
+    // 入力パラメータを取得して数値に変換
+    var x = Number($("#para_x").val());
+    var x0 = Number($("#para_x0").val());
+    var n = Number($("#para_n").val());
 
-// console.log("Echo is set up");
+    // n < 1 または n > 20 の場合は警告メッセージを表示して処理終了
+    if ( n < 1 | n > 20 ) {
+        alert("nは1〜20の整数を設定してください");
+        exit;
+    }
 
-// window.Echo.channel('chat-channel')
-//     .listen('.message.sent', (e) => {
-//         const chatBox = document.getElementById('chat-box');
-//         chatBox.innerHTML += `<p><strong>${e.message.user_id}:</strong> ${e.message.message}</p>`;
-//     });
+    // テイラー展開の各項の係数を計算
+    var fx0 = Math.exp(x0);
+    var gx0 = [Math.log(1 + x0)];
+    for ( var i = 1; i <= n; i++) {
+        gx0.push( Math.pow(-1, i + 1) * fact(i - 1) / Math.pow(1 + x0, i) );
+    }
+
+    // 展開式の初項
+    var str_formula_f1 = "f(x) &\\simeq f(x_0)";
+    var str_formula_f2 = " &= e^{x_0}";
+    // var str_formula_f3 = " &= " + roundStr(Math.exp(x0), 2);
+    var str_formula_f3 = " &= " + round(Math.exp(x0), 2);
+    var str_formula_g1 = "g(x) &\\simeq g(x_0)";
+    var str_formula_g2 = " &= \\log(1+x_0)";
+    // var str_formula_g3 = " &= " + roundStr(Math.log(1 + x0), 2);
+    var str_formula_g3 = " &= " + round(Math.log(1 + x0), 2);
+
+    // 展開式と和をn項分生成
+    var coef_f = 0.0;
+    var coef_g = 0.0;
+    var sum_f = Math.exp(x0);
+    var sum_g = Math.log(1 + x0);
+
+    for ( var i = 1; i < n; i++ ) {
+        // 係数を計算
+        // coef_f = (1.0 / math.factorial(i)) * fx0;
+        // coef_g = (1.0 / math.factorial(i)) * gx0[i];
+        coef_f = (1.0 / fact(i)) * fx0;
+        coef_g = (1.0 / fact(i)) * gx0[i];
+        
+        // 項の値を加算
+        sum_f += coef_f * Math.pow(x - x0, i);
+        sum_g += coef_g * Math.pow(x - x0, i);
+        
+        // 展開式の文字列を生成
+        str_formula_f1 += " + \\frac{1}{" + i + "!} f^{(" + i + ")}(x_0)(x-x_0)^{" + i + "}";
+        str_formula_f2 += " + \\frac{1}{" + i + "!} e^{x_0}(x-x_0)^{" + i + "}";
+        str_formula_f3 += " + " + round(coef_f, 2) + "(" + x + " - " + x0 + ")^{" + i + "}";
+        
+        str_formula_g1 += " + \\frac{1}{" + i + "!} g^{(" + i + ")}(x_0)(x-x_0)^{" + i + "}";
+        str_formula_g2 += " + \\frac{1}{" + i + "!} \\frac{(-1)^{" + i + "+1} (" + i + "-1)!}{(1+" + x0 + ")^{" + i + "}} (x-x_0)^{" + i + "}";
+        str_formula_g3 += " + " + round(coef_f, 2) + "(" + x + " - " + x0 + ")^{" + i + "}";
+    }
+
+    var taylor_series = "\\[\\begin{aligned}"
+        + str_formula_f1 + "\\\\"
+        + str_formula_f2 + "\\\\"
+        + str_formula_f3 + "\\\\"
+        + " &= " + round(sum_f, 2) + "\\\\"
+        + str_formula_g1 + "\\\\"
+        + str_formula_g2 + "\\\\"
+        + str_formula_g3 + "\\\\"
+        + " &= " + round(sum_g, 2)
+        + "\\end{aligned}\\]";
+    $("#taylor_series").html(taylor_series);
+    renderMathInElement(document.getElementById("taylor_series"));
+
+    // 実際の値
+    var correctAnsf = Math.exp(x);
+    var correctAnsg = Math.log(1 + x);
+    var correctAnsStr
+        = "実際の値は、\\( f(" + x + ") = e^{" + x + "} = " + round(correctAnsf, 2) + " \\) 、"
+        + "\\( g(" + x + ") = \\log(1+" + x + ") = " + round(correctAnsg, 2) + " \\) です。";
+    // $("#correctAns").html("実際の値は、\\( f(" + x + ") = e^{" + x + "} = " + roundStr(correctAnsf, 2) + " \\) 、");
+    // $("#correctAns").append("\\( g(" + x + ") = \\log(1+" + x + ") = " + roundStr(correctAnsg, 2) + " \\) です。");
+
+    // // id=correctAns の要素をMathJaxで変換
+    // MathJax.Hub.Queue(["Typeset",MathJax.Hub,"correctAns"]);
+
+    $("#correctAns").html(correctAnsStr);
+    renderMathInElement(document.getElementById("correctAns"));
+}
+
+/*******************************************************
+* ワイブル分布に従う健全度推移
+********************************************************/
+function weibull_distribution () {
+    // 入力パラメータを取得して数値に変換
+    var m1 = Number($("#para_m1").val());
+    var eta1 = Number($("#para_eta1").val());
+    var m2 = Number($("#para_m2").val());
+    var eta2 = Number($("#para_eta2").val());
+    var m3 = Number($("#para_m3").val());
+    var eta3 = Number($("#para_eta3").val());
+    var t = Number($("#para_t").val());
+    
+    // t < 1 または t > 100 の場合は警告メッセージを表示して処理終了
+    if ( t < 1 | t > 100 ) {
+      alert("tは1〜100の整数を設定してください");
+      exit;
+    }
+    
+    // 緊急度の割合を計算
+    var p_o = Math.exp(-Math.pow(t/eta3, m3));
+    var p_3 = Math.exp(-Math.pow(t/eta2, m2)) - Math.exp(-Math.pow(t/eta3, m3));
+    var p_2 = Math.exp(-Math.pow(t/eta1, m1)) - Math.exp(-Math.pow(t/eta2, m2));
+    var p_1 = 1.0 - Math.exp(-Math.pow(t/eta1, m1));
+
+    // 緊急度の割合を、小数点以下第5位で四捨五入
+    p_o = Math.round(p_o*10000)/10000;
+    p_3 = Math.round(p_3*10000)/10000;
+    p_2 = Math.round(p_2*10000)/10000;
+    p_1 = Math.round(p_1*10000)/10000;
+
+    // 数式を生成
+    var eq_result = "$$ p_o = " + p_o + ",\\, p_{iii} = " + p_3 + ",\\, p_{ii} = " + p_2 + ",\\, p_i = " + p_1 + " $$";
+    // $("#eq_result").html("\\begin\{align\} \n");
+    // $("#result").append("p_o = " + p_o + ", p_{iii} = " + p_3 + ", p_{ii} = " + p_2 + ", p_i = " + p_1);
+    // $("#result").append("\\end\{align\}");
+    $("#eq_result").html(eq_result);
+    renderMathInElement(document.getElementById("eq_result"));
+    // // id=result の要素をMathJaxで変換
+    // MathJax.Hub.Queue(["Typeset",MathJax.Hub,"result"]);
+
+    // 健全率の推移を、t年間を100等分して計算
+    var x = 0.0;
+    var y = 0.0;
+    var R1 = [];
+    var R2 = [];
+    var R3 = [];
+    
+    for ( var i = 0; i <= 100; i++) {
+      x = i*(t/100);
+      
+      y = Math.exp(-Math.pow(x/eta1, m1));
+      R1.push({x,y});
+      
+      y = Math.exp(-Math.pow(x/eta2, m2));
+      R2.push({x,y});
+
+      y = Math.exp(-Math.pow(x/eta3, m3));
+      R3.push({x,y});
+    }
+
+    // canvas にグラフを表示（健全率の推移）
+    var ctx1 = document.getElementById('chart_line').getContext('2d');
+    myChart1 = new Chart(ctx1, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            type: 'scatter',
+            label: '「緊急度ii〜劣化なし」を健全とした場合の予測式 R1',
+            data: R1,
+            cubicInterpolationMode: 'monotone',
+            borderColor: "red",
+            fill: false,
+            pointRadius: 1, // 点の半径
+          },
+          {
+            type: 'scatter',
+            label: '「緊急度iii〜劣化なし」を健全とした場合の予測式 R2',
+            data: R2,
+            cubicInterpolationMode: 'monotone',
+            borderColor: "green",
+            fill: false,
+            pointRadius: 1, // 点の半径
+          },
+          {
+            type: 'scatter',
+            label: '「劣化なし」のみ健全とした場合の予測式 R3',
+            data: R3,
+            cubicInterpolationMode: 'monotone',
+            borderColor: "blue",
+            fill: false,
+            pointRadius: 1, // 点の半径
+          },
+        ]
+      },
+      options: {
+        scales: {
+		  x: {
+			scaleLabel: {
+			 display: true,
+			 labelString: '経過年数'
+			}
+		  },			
+          y: {
+			scaleLabel: {
+			 display: true,
+			 labelString: '健全率Ri'
+			},
+            ticks: {
+              min: 0.0
+            }
+          }
+        }
+      }
+    });
+    
+    // canvas にグラフを表示（緊急度の変化）
+    var ctx2 = document.getElementById('chart_bar').getContext('2d');
+    myChart2 = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ["布設年度", t + "年後"],
+        datasets: [
+          { label: "劣化なし", backgroundColor: "blue", data: [1.0, p_o] },
+          { label: "緊急度iii", backgroundColor: "green", data: [0.0, p_3] },
+          { label: "緊急度ii", backgroundColor: "yellow", data: [0.0, p_2] },
+          { label: "緊急度i", backgroundColor: "red", data: [0.0, p_1] }
+        ]
+      },
+      options: {
+        scales: {
+          x: {
+            stacked: true,
+            ticks: {
+                font : {
+                    size: 24
+                }
+            }
+          },
+          y: {
+            stacked: true,
+            ticks: {
+              max: 1.0
+            }
+          }
+        }
+      }
+    });
+}
+
+/*******************************************************
+* マルコフ推移確率モデルによる劣化予測
+********************************************************/
+function markov_process () {  
+    // 入力パラメータを取得して数値に変換
+    var so = Number($("#para_so").val());
+    var s3 = Number($("#para_s3").val());
+    var s2 = Number($("#para_s2").val());
+    var s1 = Number($("#para_s1").val());
+    var poo = Number($("#para_poo").val());
+    var po3 = Number($("#para_po3").val());
+    var po2 = Number($("#para_po2").val());
+    var po1 = Number($("#para_po1").val());
+    var p33 = Number($("#para_p33").val());
+    var p32 = Number($("#para_p32").val());
+    var p31 = Number($("#para_p31").val());
+    var p22 = Number($("#para_p22").val());
+    var p21 = Number($("#para_p21").val());
+    var p11 = Number($("#para_p11").val());
+    var n = Number($("#para_n").val());
+    
+    // n < 1 または n > 100 の場合は警告メッセージを表示して処理終了
+    if ( n < 1 | n > 100 ) {
+      alert("nは1〜100の整数を設定してください");
+      exit;
+    }
+    
+    // 初期状態のベクトルを生成
+    var st = vec4.fromValues(so, s3, s2, s1);
+    
+    // 遷移行列を生成
+    var matP = mat4.fromValues(poo, po3, po2, po1,
+                                0, p33, p32, p31,
+                                0, 0, p22, p21,
+                                0, 0, 0, p11);
+
+    // matP の要素を、小数点以下第5位で四捨五入して文字列型に変換
+    var P_oo = (Math.round(matP[0]*10000)/10000).toString();
+    var P_o3 = (Math.round(matP[1]*10000)/10000).toString();
+    var P_o2 = (Math.round(matP[2]*10000)/10000).toString();
+    var P_o1 = (Math.round(matP[3]*10000)/10000).toString();
+    var P_3o = (Math.round(matP[4]*10000)/10000).toString();
+    var P_33 = (Math.round(matP[5]*10000)/10000).toString();
+    var P_32 = (Math.round(matP[6]*10000)/10000).toString();
+    var P_31 = (Math.round(matP[7]*10000)/10000).toString();
+    var P_2o = (Math.round(matP[8]*10000)/10000).toString();
+    var P_23 = (Math.round(matP[9]*10000)/10000).toString();
+    var P_22 = (Math.round(matP[10]*10000)/10000).toString();
+    var P_21 = (Math.round(matP[11]*10000)/10000).toString();
+    var P_1o = (Math.round(matP[12]*10000)/10000).toString();
+    var P_13 = (Math.round(matP[13]*10000)/10000).toString();
+    var P_12 = (Math.round(matP[14]*10000)/10000).toString();
+    var P_11 = (Math.round(matP[15]*10000)/10000).toString();
+
+    // nステップ分遷移する行列を計算
+    var matPn = mat4.create();
+    for ( var k = 1; k <= n; k++ ) {
+      // matPn に、matPn と matP の行列積を代入
+      mat4.multiply(matPn, matPn, matP);
+    }
+
+    // matPn の要素を、小数点以下第5位で四捨五入
+    var Pn_oo = Math.round(matPn[0]*10000)/10000;
+    var Pn_o3 = Math.round(matPn[1]*10000)/10000;
+    var Pn_o2 = Math.round(matPn[2]*10000)/10000;
+    var Pn_o1 = Math.round(matPn[3]*10000)/10000;
+    var Pn_3o = Math.round(matPn[4]*10000)/10000;
+    var Pn_33 = Math.round(matPn[5]*10000)/10000;
+    var Pn_32 = Math.round(matPn[6]*10000)/10000;
+    var Pn_31 = Math.round(matPn[7]*10000)/10000;
+    var Pn_2o = Math.round(matPn[8]*10000)/10000;
+    var Pn_23 = Math.round(matPn[9]*10000)/10000;
+    var Pn_22 = Math.round(matPn[10]*10000)/10000;
+    var Pn_21 = Math.round(matPn[11]*10000)/10000;
+    var Pn_1o = Math.round(matPn[12]*10000)/10000;
+    var Pn_13 = Math.round(matPn[13]*10000)/10000;
+    var Pn_12 = Math.round(matPn[14]*10000)/10000;
+    var Pn_11 = Math.round(matPn[15]*10000)/10000;
+
+    // nステップ後の状態を計算
+    var sn = vec4.create();
+    vec4.transformMat4(sn, st, matPn);
+
+    // matPn の要素を、小数点以下第5位で四捨五入
+    var sno = Math.round(sn[0]*10000)/10000;
+    var sn3 = Math.round(sn[1]*10000)/10000;
+    var sn2 = Math.round(sn[2]*10000)/10000;
+    var sn1 = Math.round(sn[3]*10000)/10000;
+    
+    // 数式を生成
+    var eq_result = "\\[\\begin{aligned}"
+        + "\\boldsymbol{S}_{t+" + n + "} = \\boldsymbol{P}^{" + n + "} \\boldsymbol{S}_t"
+        + " &= \\begin{pmatrix}"
+            + P_oo + " & " + P_3o + " & " + P_2o + " & " + P_1o + "\\\\"
+            + P_o3 + " & " + P_33 + " & " + P_23 + " & " + P_13 + "\\\\"
+            + P_o2 + " & " + P_32 + " & " + P_22 + " & " + P_12 + "\\\\"
+            + P_o1 + " & " + P_31 + " & " + P_21 + " & " + P_11
+        + "\\end{pmatrix}^{" + n + "}"
+        + "\\left( \\begin{array}{c} " + so + " \\\\ " + s3 + " \\\\ " + s2 + " \\\\ " + s1 + " \\end{array} \\right) \\\\"
+    
+        + " &= \\begin{pmatrix}"
+            + Pn_oo + " & " + Pn_3o + " & " + Pn_2o + " & " + Pn_1o + "\\\\"
+            + Pn_o3 + " & " + Pn_33 + " & " + Pn_23 + " & " + Pn_13 + "\\\\"
+            + Pn_o2 + " & " + Pn_32 + " & " + Pn_22 + " & " + Pn_12 + "\\\\"
+            + Pn_o1 + " & " + Pn_31 + " & " + Pn_21 + " & " + Pn_11
+        + "\\end{pmatrix}"
+        + "\\left( \\begin{array}{c} " + so + " \\\\ " + s3 + " \\\\ " + s2 + " \\\\ " + s1 + " \\end{array} \\right) \\\\"
+    
+        + " &= \\left( \\begin{array}{c} " + sno + " \\\\ " + sn3 + " \\\\ " + sn2 + " \\\\ " + sn1 + " \\end{array} \\right) \\\\"
+        + "\\end{aligned}\\]";
+
+    $("#eq_result").html(eq_result);
+    renderMathInElement(document.getElementById("eq_result"));
+
+    // canvas にグラフを表示
+    var ctx = document.getElementById('display_chart').getContext('2d');
+    myChart1 = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ["初期状態", n + "ステップ後の状態"],
+        datasets: [
+          { label: "劣化なし", backgroundColor: "blue", data: [so, sno] },
+          { label: "緊急度iii", backgroundColor: "green", data: [s3, sn3] },
+          { label: "緊急度ii", backgroundColor: "yellow", data: [s2, sn2] },
+          { label: "緊急度i", backgroundColor: "red", data: [s1, sn1] }
+        ]
+      },
+      options: {
+        scales: {
+          x: {
+            stacked: true,
+            ticks: {
+                font : {
+                    size: 16
+                }
+            }
+          },
+          y: {
+            stacked: true,
+            ticks: {
+              max: 1.0
+            }
+          }
+        }
+      }
+    });
+}
+
+// 未反映分　積分の意味
+/* 空行のクラス */
+// .mb1{
+// margin-bottom: 1em;
+// }
+// .mb2{
+// margin-bottom: 2em;
+// }
+// .mb5{
+// margin-bottom: 5em;
+// }
+// /* 画面幅調整 */
+// .set_parameters {
+// width: 100%;
+// }
+// .table {
+// width: 100%;
+// }
+// .equation {
+// width: 100%;
+// }
+// /* その他 */
+// .canvas_container {
+// display: flex;
+// align-items: center;
+// width: 100%;
+// height: 100%;
+// }
+// .chart_block {
+// width: 150px;
+// /* background-color: pink; */
+// }
+// .char_part {
+// display: none;
+// width: 50px;
+// font-size: 30pt;
+// text-align: center;
+// /* background-color: green; */
+// }
+// .example_row {
+// text-align: center;
+// }
+// input .parameter {
+// width: auto;
+// }
+// // $(function() {
+
+// // // 小数点以下precision位で四捨五入
+// // function round(number, precision) {
+// // var shift = function (number, precision, reverseShift) {
+// // if (reverseShift) {
+// // precision = -precision;
+// // }
+// // var numArray = ("" + number).split("e");
+// // return +(numArray[0] + "e" + (numArray[1] ? (+numArray[1] + precision) : precision));
+// // };
+// // return shift(Math.round(shift(number, precision, false)), precision, true);
+// // }
+
+// // // 計算ボタン押下時
+// // $("#display_button").on('click', function() {
+// // // 入力パラメータの取得
+// // var a = Number($("#para_a").val());
+// // var b = Number($("#para_b").val());
+// // var n = Number($("#para_n").val());
+// // var delta = (b - a) / n;
+
+// // // 入力値が不適切な場合、警告メッセージを表示して処理終了
+// // if ( a < 0 ) {
+// // alert("aは0以上の値を指定してください");
+// // exit;
+// // }
+// // if ( n < 1 ) {
+// // alert("nは1以上の整数を指定してください");
+// // exit;
+// // }
+// // if ( n > 50 ) {
+// // alert("nの値が大きいと処理に時間がかかります。\nホントは無限大にしたいのですが、50以下の値で我慢してください(>_<)");
+// // exit;
+// // }
+
+// // // ローカル変数の定義
+// // var str_buff = ""; // 画面に出力する途中式（展開式）
+// // var x = 0.0;
+// // var x1 = 0.0;
+// // var x2 = 0.0;
+// // var y = 0.0;
+// // var y_sum = 0.0;
+// // var kai1 = [];
+// // var kai2 = [];
+// // var area = 0.0;
+// // var area_sum2 = 0.0;
+// // var genmitsu_kai = 0.0;
+
+// // // 厳密解（に近い近似解）の計算→できれば厳密解をプロットしたい
+// // for ( var i = 1; i <= 100*n; i++) {
+// // x = a + i*(delta/100);
+// // y = Math.sqrt(x);
+// // area = y*(delta/100);
+// // kai1.push({x,y});
+// // }
+// // genmitsu_kai = (2/3)*(b**(3/2)-a**(3/2));
+// // genmitsu_kai = round(genmitsu_kai, 2);
+// // // 厳密解をhtmlに表示
+// // $("#genmitsu-kai").html("\\( \\int_{a}^{b} \\sqrt{x} dx = \\int_{" + a + "}^{" + b + "} \\sqrt{x} dx = " + genmitsu_kai + "\\)")
+// // // MathJax.Hub.Typeset($("#genmitsu-kai"), function() { console.log("Done"); });
+// // MathJax.Hub.Queue(["Typeset",MathJax.Hub,"genmitsu-kai"]);
+
+// // // 級数和
+// // for ( var i = 1; i <= n; i++ ) {
+// // x1 = a + (i-1)*delta;
+// // x2 = a + i*delta;
+// // y = Math.sqrt(x2);
+// // area = y*delta;
+// // area_sum2 += area;
+// // x = x1;
+// // kai2.push({x,y});
+// // x = x2;
+// // kai2.push({x,y});
+// // str_buff += round(area, 2).toString();
+// // if (i != n) {
+// // str_buff += " + ";
+// // }
+// // }
+
+// // $("#ans_sum").html("\\( \\sum_{k=1}^{n} f(x_k)\\Delta = " + str_buff + "\\) \n" + "\\( = " + round(area_sum2, 2).toString() + "\\)");
+// // MathJax.Hub.Queue(["Typeset",MathJax.Hub,"ans_sum"]);
+
+// // // 計算してグラフを書く関数を呼ぶ
+// // var ctx = document.getElementById('myChart').getContext('2d');
+// // var myChart = new Chart(ctx, {
+// // type: 'scatter',
+// // data: {
+// // datasets: [
+// // {
+// // type: 'scatter',
+// // label: 'f(x)',
+// // data: kai1,
+// // cubicInterpolationMode: 'monotone',
+// // borderColor: "red",
+// // pointRadius: 0.1, // 点の半径
+// // },
+// // {
+// // type: 'scatter',
+// // label: '(式1)の右辺の和',
+// // data: kai2,
+// // pointRadius: 0, // 点の半径
+// // //cubicInterpolationMode: 'monotone',
+// // backgroundColor: "rgba(153,255,51,1)",
+// // },
+
+// // ]
+// // },
+// // options: {
+// // elements: {
+// // line: {
+// // // ベジェ曲線を無効化し、直線で接続する
+// // tension: 0,
+// // }
+// // }
+// // }
+// // });
+
+// // return false;
+// // });
+
+// // });
+
+
+// // window.Echo = new Echo({
+// //     broadcaster: 'reverb',
+// //     host: window.location.hostname + ':6001' // .envのREVERB_PORTに合わせて
+// // });
+
+// // console.log("Echo is set up");
+
+// // window.Echo.channel('chat-channel')
+// //     .listen('.message.sent', (e) => {
+// //         const chatBox = document.getElementById('chat-box');
+// //         chatBox.innerHTML += `<p><strong>${e.message.user_id}:</strong> ${e.message.message}</p>`;
+// //     });

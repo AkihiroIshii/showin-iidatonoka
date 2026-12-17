@@ -714,6 +714,12 @@ Route::get('workbook/js_matrix_notation', [WorkbookController::class, 'js_matrix
 ->middleware(['auth', 'verified'])->name('workbook.js_matrix_notation');
 Route::get('workbook/js_standard_map', [WorkbookController::class, 'js_standard_map'])
 ->middleware(['auth', 'verified'])->name('workbook.js_standard_map');
+Route::get('workbook/js_taylor_series', [WorkbookController::class, 'js_taylor_series'])
+->middleware(['auth', 'verified'])->name('workbook.js_taylor_series');
+Route::get('workbook/js_weibull_distribution', [WorkbookController::class, 'js_weibull_distribution'])
+->middleware(['auth', 'verified'])->name('workbook.js_weibull_distribution');
+Route::get('workbook/js_markov_process', [WorkbookController::class, 'js_markov_process'])
+->middleware(['auth', 'verified'])->name('workbook.js_markov_process');
 
 /*************** 単元別学習　ここまで *************************/
 

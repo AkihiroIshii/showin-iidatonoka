@@ -18846,7 +18846,9 @@ class WorkbookController extends Controller
             <div class=\"equation\">
                 <div id=\"ans_sum\"></div>
             </div>
-            <div class=\"canvas_container\"><canvas id=\"myChart\">meaningless</canvas></div>
+            <div class=\"canvas_container m-auto w-1/2\">
+                <canvas id=\"myChart\">meaningless</canvas>
+            </div>
             ———- 表示ここまで ———-
         ";
 
@@ -19362,4 +19364,329 @@ class WorkbookController extends Controller
         $unitname = "標準写像";
         return view('workbook.unit_js_template', compact('unitname','sentence','jsAction','disp_con'));
     }
+
+    // テイラー展開と収束半径
+    public function js_taylor_series() {
+        $sentence = "
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">概要</h3>
+            <p>
+                物理学で近似解を求めるためにテイラー展開をよく使っていましたが、
+                実際のところ近似できているのかよくわかっていませんでした。
+                EMANさんのページを読むと、対象とする関数の収束半径によっては
+                注意する必要があるような気がします。
+            </p>
+            <p class=\"text-right\">
+                <a href=\"https://eman-physics.net/math/taylor.html\" target=\"_blank\" rel=\"noreferrer noopener\" aria-label=\" (新しいタブで開く)\">参考：ＥＭＡＮの物理学・物理数学・テイラー展開</a>
+            </p>
+            <p>
+                ということで、収束半径が無限大の場合とそうでない場合で、
+                好きな点のまわりでテイラー展開したらどうなるか調べてみます。
+            </p>
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">対象とする関数</h3>
+            収束半径が無限大の関数の例として \( f(x) = e^x \) を、
+            収束半径が \(1\) の関数の例として、\( g(x) = \log(1+x) \) を考えます。
+            それぞれの関数を、\( x = x_0 \) まわりでテイラー展開してみましょう。
+            \( x - x_0 \) が小さいほど、また\(n\)が大きいほど実際の値に近づくことを確認しましょう。
+            また、\( g(x) \) については \( x - x_0 \) と収束半径の関係に注目しながら確認しましょう。
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">パラメータの設定</h3>
+            <div class=\"pl-4\">
+                <p>パラメータを入力して「表示」を押してください。</p>
+                <div class=\"set_parameters\">
+                    \( x = \) <input id=\"para_x\" type=\"number\" min=\"0.0\" max=\"100\" step=\"0.1\" value=\"1.0\">
+                    \( x_0 = \) <input id=\"para_x0\" type=\"number\" min=\"0.0\" max=\"100\" step=\"0.1\" value=\"0.0\">
+                    展開する項数(最大20)\( n = \) <input id=\"para_n\" type=\"number\" min=\"0\" max=\"20\" value=\"2\"></div>
+                </div>
+            </div>
+            <h4 class=\"text-xl font-bold mt-4\">考察</h3>
+            <div>
+                \( x = 2.0,\, x_0 = 0.0 \) とすると、\( f(x) = e^x \) は \(n\) を大きくすれば近似できますが、
+                収束半径が \(1\) である \( g(x) = \log(1+x) \) は大変なことになります。
+                ただ、\( x-x_0 \) が十分小さいことを仮定できれば、
+                テイラー展開の第2項くらいまでで近似しても大丈夫そうです。
+            </div>
+        ";
+
+        $disp_con = "
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">\( x=x_0 \) まわりでのテイラー展開の結果</h3>
+            ———- 表示ここから ———-
+            <div id=\"taylor_series\" style=\"overflow-x: auto;\"></div>
+            <p id=\"correctAns\" class=\"text-center\" style=\"overflow-x: auto;\"></p>
+            ———- 表示ここまで ———-
+        ";
+
+        $jsAction = "taylor_series";
+        $unitname = "テイラー展開と収束半径";
+        return view('workbook.unit_js_template', compact('unitname','sentence','jsAction','disp_con'));
+    }
+
+    // ワイブル分布に従う健全度推移
+    public function js_weibull_distribution() {
+        $th_class = "border-collapse border border-gray-400 w-28";
+        $sentence = "
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">概要</h3>
+            下水道管渠の劣化をワイブル分布を用いて予測する場合、具体的にどのように健全度が推移するか調べます。
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">参考</h3>
+            下水道維持管理について国土交通省が公開している次のページの下部にある、
+            下水道事業のストックマネジメント実施に関するガイドライン-2020年版-
+            【付録5】管渠の健全度予測式 に記載されている内容を参考にします。
+            <p class=\"text-right\">
+                <a href=\"https://www.mlit.go.jp/mizukokudo/sewerage/crd_sewerage_tk_000135.html\" target=\"_blank\" rel=\"noreferrer noopener\" aria-label=\" (新しいタブで開く)\">参考：下水道：計画的な改築・維持管理 - 国土交通省</a>
+            </p>
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">説明</h3>
+            <div>
+                布設から \(t\) 年経過後における健全率 \(R(t)\) が、
+                ワイブル分布に従って推移すると仮定します。
+                このとき、形状パラメータを \(m\)、尺度パラメータを \( \\eta \) とすると、
+                $$ R(t;m,\\eta) = \\exp \left\{ - \\left( \\frac{t}{\\eta} \\right)^m \\right\}. $$
+                下水道管渠の劣化状態は、劣化なし、緊急度iii、緊急度ii、緊急度i の4段階で表されますが、
+                上記の式で予測するのは、「健全」か「故障」の2択です。
+                そのため、どの緊急度までを「健全」とみなすかを決める必要があります。
+                考えられるパターンは次の３通りです。
+                パターンに応じて調査データを健全データと故障データに分類し、
+                予測式にフィッティングして \(m\) および \( \\eta \) を求める必要があります。
+                <table class=\"border-collapse border border-gray-400 m-auto table-fixed my-4 text-center\">
+                    <thead>
+                        <tr>
+                            <th class=\"{$th_class}\">パターン</th>
+                            <th class=\"{$th_class}\">劣化なし</th>
+                            <th class=\"{$th_class}\">緊急度iii</th>
+                            <th class=\"{$th_class}\">緊急度ii</th>
+                            <th class=\"{$th_class}\">緊急度i</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th class=\"{$th_class}\">1</th>
+                            <th class=\"{$th_class} bg-green-200\">健全</th>
+                            <th class=\"{$th_class} bg-green-200\">健全</th>
+                            <th class=\"{$th_class} bg-green-200\">健全</th>
+                            <th class=\"{$th_class} bg-red-200\">故障</th>
+                        </tr>
+                        <tr>
+                            <th class=\"{$th_class}\">2</th>
+                            <th class=\"{$th_class} bg-green-200\">健全</th>
+                            <th class=\"{$th_class} bg-green-200\">健全</th>
+                            <th class=\"{$th_class} bg-red-200\">故障</th>
+                            <th class=\"{$th_class} bg-red-200\">故障</th>
+                        </tr>
+                        <tr>
+                            <th class=\"{$th_class}\">3</th>
+                            <th class=\"{$th_class} bg-green-200\">健全</th>
+                            <th class=\"{$th_class} bg-red-200\">故障</th>
+                            <th class=\"{$th_class} bg-red-200\">故障</th>
+                            <th class=\"{$th_class} bg-red-200\">故障</th>
+                        </tr>
+                    </tbody>
+                </table>
+                ここではパラメータが求められたと仮定して、劣化予測を考えます。
+                パターン \(i\) の健全率を \( R_i (t;m_i,\\eta_i) \)とすると、
+                布設から \(t\) 年経過後の緊急度の割合は次のように考えることができます。
+            </div>
+            \\[
+                \\begin{aligned}
+                    p_o &= R_3 (t;m_3,\\eta_3) \\\\
+                    p_{iii} &= R_2 (t;m_2,\\eta_2) - R_3(t;m_3,\\eta_3) \\\\
+                    p_{ii} &= R_1 (t;m_1,\\eta_1) - R_2(t;m_2,\\eta_2) \\\\
+                    p_i &= 1 - R_1(t;m_1,\\eta_1)
+                \\end{aligned}
+            \\]
+            ここで、 \( p_o, p_{iii}, p_{ii}, p_i \) はそれぞれ、劣化なし、緊急度iii、緊急度ii、緊急度i の割合です。
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">パラメータの設定</h3>
+            <div>
+                パターン\(1,2,3\) のパラメータ \( m, \\eta \) を設定し、
+                布設から \( t \) 年後の緊急度の割合を計算してみましょう。
+                \(t\) には100以下の整数を入力してください。
+                なお、健全率の推移の曲線が交差する場合は、パラメータが不適切と考えられます。
+            </div>
+            <div class=\"set_parameters\">
+                経過年数 \( t = \)<input id=\"para_t\" type=\"number\" max=\"1000\" value=\"80\">
+                <div class=\"m_eta\">
+                    <h4>「緊急度ii〜劣化なし」を健全とした場合の予測式</h4>
+                    \( m_1 = \) <input id=\"para_m1\" type=\"number\" max=\"1000\" value=\"3.861\">
+                    \( \\eta_1 = \) <input id=\"para_eta1\" type=\"number\" max=\"1000\" value=\"78.68\">
+                </div>
+                <div class=\"m_eta\">
+                    <h4>「緊急度iii〜劣化なし」を健全とした場合の予測式</h4>
+                    \( m_2 = \) <input id=\"para_m2\" type=\"number\" max=\"1000\" value=\"2.010\">
+                    \( \\eta_2 = \) <input id=\"para_eta2\" type=\"number\" max=\"1000\" value=\"60.03\">
+                </div>
+                <div class=\"m_eta\">
+                    <h4>「劣化なし」のみを健全とした場合の予測式</h4>
+                    \( m_3 = \) <input id=\"para_m3\" type=\"number\" max=\"1000\" value=\"0.5246\">
+                    \( \\eta_3 = \) <input id=\"para_eta3\" type=\"number\" max=\"1000\" value=\"17.13\">
+                </div>
+            </div>
+        ";
+
+
+        $disp_con = "
+            ———- 表示ここから ———-
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">\(t\) 年後の緊急度割合</h3>
+            <div id=\"eq_result\" class=\"equation\"></div>
+            <h4 class=\"text-xl font-bold mt-4\">\(t\) 年間の健全率 \( R_i(t;m_i,\\eta_i) \) の推移</h4>
+            <div class=\"w-1/2 mx-auto\">
+                <canvas id=\"chart_line\"></canvas>
+            </div>
+            <h4 class=\"text-xl font-bold mt-4\">緊急度割合の変化</h4>
+            <div class=\"w-1/2 mx-auto\">
+                <canvas id=\"chart_bar\"></canvas>
+            </div>
+            ———- 表示ここまで ———-
+        ";
+
+        $jsAction = "weibull_distribution";
+        $unitname = "ワイブル分布に従う健全度推移";
+        return view('workbook.unit_js_template', compact('unitname','sentence','jsAction','disp_con'));
+    }
+
+    // マルコフ推移確率モデルによる劣化予測
+    public function js_markov_process() {
+        $th_class = "border-collapse border border-gray-400 w-28";
+        $sentence = "
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">概要</h3>
+            <p>下水道管渠の劣化をマルコフ推移確率モデルで予測する場合、ステップ数によって具体的にどう変化するか調べます。</p>
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">参考</h3>
+            下水道維持管理について国土交通省が公開している次のページの下部にある、
+            下水道事業のストックマネジメント実施に関するガイドライン-2020年版-
+            【付録5】管渠の健全度予測式 に記載されている内容を参考にします。
+            <p class=\"text-right\">
+                <a href=\"https://www.mlit.go.jp/mizukokudo/sewerage/crd_sewerage_tk_000135.html\" target=\"_blank\" rel=\"noreferrer noopener\" aria-label=\" (新しいタブで開く)\">参考：下水道：計画的な改築・維持管理 - 国土交通省</a>
+            </p>
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">説明</h3>
+            <div>
+                <p>基準年度\(t\)において、劣化なし、緊急度iii、緊急度ii、緊急度iの割合を、</p>
+                <p>それぞれ \( S_o, S_3, S_2, S_1 \) とします。ここで、\( \sum_{i} S_{i} = 1 \) です。</p>
+                \\[
+                    \boldsymbol{S_t} = \begin{pmatrix} S_o \\\\ S_3 \\\\ S_2 \\\\ S_1 \\end{pmatrix}
+                \\]
+
+                <p>1ステップ後の状態への遷移行列 \( \boldsymbol{P} \) を、次のように表します。</p>
+                \\[
+                    \boldsymbol{P} = 
+                        \\begin{pmatrix}
+                            p_{oo} &amp; 0 &amp; 0 &amp; 0 \\\\
+                            p_{o3} &amp; p_{33} &amp; 0 &amp; 0 \\\\
+                            p_{o2} &amp; p_{32} &amp; p_{22} &amp; 0 \\\\
+                            p_{o1} &amp; p_{31} &amp; p_{21} &amp; p_{11}
+                        \\end{pmatrix}
+                \\]
+                \(p_{ij}\) は、緊急度\(i\)から緊急度\(j\)に遷移する確率です。
+                緊急度\(i\)から必ずいずれかの緊急度に遷移するため、\( \sum_{k} p_{ik} = 1 \)を満たします。
+                また、経年変化で緊急度が回復することはないため、遷移行列の上三角部分の成分は0です。
+                \( \boldsymbol{S_t} \) に \( \boldsymbol{P}^n \) を左から作用させることで、\(n\)ステップ後の緊急度の割合 \( \boldsymbol{S}_{t+1} \) が求まります。
+            </div>
+
+            <h3 class=\"text-center text-xl p-2 mt-4 bg-green-200\">パラメータを決めて試してみよう</h3>
+            <div>
+                初期状態での緊急度の割合および推移行列の成分を設定し、
+                \(n\)ステップ後の緊急度の割合を求めてみましょう。
+                \(n\)には100以下の整数を入力してください。
+                <div class=\"set_parameters\">
+                    <h4 class=\"text-xl font-bold mt-4\">初期状態の緊急度の割合</h4>
+                    <p>\( S_o = \) <input id=\"para_so\" class=\"parameter\" max=\"1000\" type=\"number\" step=\"0.0001\" value=\"1.0\" /></p>
+                    <p>\( S_3 = \) <input id=\"para_s3\" class=\"parameter\" max=\"1000\" type=\"number\" step=\"0.0001\" value=\"0.0\" /></p>
+                    <p>\( S_2 = \) <input id=\"para_s2\" class=\"parameter\" max=\"1000\" type=\"number\" step=\"0.0001\" value=\"0.0\" /></p>
+                    <p>\( S_1 = \) <input id=\"para_s1\" class=\"parameter\" max=\"1000\" type=\"number\" step=\"0.0001\" value=\"0.0\" /></p>
+
+                    <h4 class=\"text-xl font-bold mt-4\">遷移行列の成分</h4>
+                    <div class=\"matrix_row\">\( p_{oo} = \) <input id=\"para_poo\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.9363\" /></div>
+                    <div class=\"matrix_row\">\( p_{o3} = \) <input id=\"para_po3\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.0629\" />
+                        \( p_{33} = \)
+                        <input id=\"para_p33\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.9760\" />
+                    </div>
+                    <div class=\"matrix_row\">\( p_{o2} = \) <input id=\"para_po2\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.0009\" />
+                        \( p_{32} = \)
+                        <input id=\"para_p32\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.0239\" />
+                        \( p_{22} = \)
+                        <input id=\"para_p22\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.9861\" />
+                    </div>
+                    <div class=\"matrix_row\">
+                        \( p_{o1} = \)
+                        <input id=\"para_po1\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.0000\" />
+                        \( p_{31} = \)
+                        <input id=\"para_p31\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.0002\" />
+                        \( p_{21} = \)
+                        <input id=\"para_p21\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"0.0139\" />
+                        \( p_{11} = \)
+                        <input id=\"para_p11\" class=\"parameter\" max=\"1\" type=\"number\" step=\"0.0001\" value=\"1.0000\" />
+                    </div>
+                    <p>ステップ数 \( n = \)<input id=\"para_n\" class=\"parameter\" max=\"100\" min=\"1\" type=\"number\" step=\"1\" value=\"80\" /></p>
+                </div>
+            </div>
+        ";
+
+        $disp_con = "
+            ———- 表示ここから ———-
+            <h4 class=\"text-xl font-bold mt-4\">\(n\)ステップ後の緊急度割合</h4>
+            <div id=\"eq_result\" class=\"equation\"></div>
+            <h4 class=\"text-xl font-bold mt-4\">緊急度割合の変化</h4>
+            <div class=\"w-1/2 mx-auto\">
+                <canvas id=\"display_chart\">meaningless</canvas>
+            </div>
+            ———- 表示ここまで ———-
+        ";
+
+        $jsAction = "markov_process";
+        $unitname = "マルコフ推移確率モデルによる劣化予測";
+        return view('workbook.unit_js_template', compact('unitname','sentence','jsAction','disp_con'));
+    }
+
+
+    /****** 未反映 積分の意味　*****/
+    // <h3>概要</h3>
+    // ある関数を積分する様子を図でイメージします。
+    // <h3>説明</h3>
+    // まず、積分の定義は次のようになっています。
+
+    // \begin{align}
+    // \int_{a}^{b} f(x)dx = \lim_{n \to \infty} \sum_{k=1}^n f(x_k) \Delta ・・・(式1)
+    // \end{align}
+
+    // 右辺の意味をわかりやすくするために、次のような数直線を考えます。
+
+    // <img src="https://life-research.net/wp-content/uploads/2022/07/7fed04c49c604038126d01fd5dc63c56.png" alt="数直線をn等分する" width="1024" height="514" class="alignnone size-full wp-image-1862" />
+
+    // 積分する範囲を \(n\) 等分し、1区間の幅を\( \Delta(=\frac{b-a}{n}) \)とします。
+
+    // このとき、(式1)の右辺の和は、\(n=10\) のとき、
+
+    // \begin{align}
+    // \sum_{k=1}^{10} f(x_k)\Delta = f(x_1)\Delta + f(x_2)\Delta + ・・・ + f(x_{10})\Delta　・・・(式2)
+    // \end{align}
+
+    // となり、下図の長方形の面積の和になります。
+
+    // <img src="https://life-research.net/wp-content/uploads/2022/07/65e9fff6c85b1e76738d4a4b7bdb4e81.png" alt="長方形の和として捉える" width="1468" height="770" class="alignnone size-full wp-image-1863" />
+
+    // <h3>試してみよう</h3>
+    // ここでは \(f(x)=\sqrt{x}\) として、(式1)の右辺の和を計算してみましょう。
+
+    // 積分する範囲( \(a\) から \(b\) )と、分割する数 \(n\) を入力し、「計算」を押してください。
+    // <p class="mb2">\(n=10,20,…\) と大きくしていくと、和が解析解に近づく様子をみてみましょう。</p>
+
+    // <div class="set_parameters">\( a = \)<input id="para_a" class="parameter" type="number" value="0" />
+    // \( b = \)<input id="para_b" class="parameter" type="number" value="10" />
+    // \( n = \)<input id="para_n" class="parameter" type="number" max="50" min="1" step="1" value="10" /></div>
+    // <button id="display_button" type="button">計算</button>
+
+    // ※ \(a\) は \(0\) 以上の値、 \(n\) は50以下の自然数を設定してください
+
+    // ———- 表示ここから ———-
+    // <h4>解析解</h4>
+    // <div id="genmitsu-kai"></div>
+    // <h4>(式1)の右辺の和</h4>
+    // <div class="equation">
+    // <div id="ans_sum"></div>
+    // </div>
+    // <div class="canvas_container"><canvas id="myChart">meaningless</canvas></div>
+    // ———- 表示ここまで ———-
+
+
 }

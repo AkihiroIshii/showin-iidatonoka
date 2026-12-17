@@ -20,6 +20,7 @@
     "dependencies": {
         "bignumber.js": "^11.1.5",
         "chart.js": "^4.6.1",
+        "gl-matrix": "^3.4.4",
         "jquery": "^4.0.0"
     }
 }

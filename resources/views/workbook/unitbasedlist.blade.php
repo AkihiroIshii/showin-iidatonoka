@@ -954,6 +954,15 @@
                                 <x-button-link color="orange">
                                     <a href="{{route('workbook.js_standard_map')}}">標準写像</a>
                                 </x-button-link>
+                                <x-button-link color="orange">
+                                    <a href="{{route('workbook.js_taylor_series')}}">テイラー展開と収束半径</a>
+                                </x-button-link>
+                                <x-button-link color="orange">
+                                    <a href="{{route('workbook.js_weibull_distribution')}}">ワイブル分布と健全度</a>
+                                </x-button-link>
+                                <x-button-link color="orange">
+                                    <a href="{{route('workbook.js_markov_process')}}">マルコフ推移確率と劣化予測</a>
+                                </x-button-link>
                             </div>
                         </x-td>
                     </tr>
