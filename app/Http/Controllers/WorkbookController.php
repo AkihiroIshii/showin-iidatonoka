@@ -2687,12 +2687,48 @@ class WorkbookController extends Controller
         return view('workbook.unit.distributive_law2', compact('a','b','c','d'));
     }
 
+    // // 分数の文字式
+    // public function fractional_expression() {
+    //     $p = rand(2, 9);
+    //     $q = (-1)**rand(1,2) * rand(2, 9);
+
+    //     return view('workbook.unit.fractional_expression', compact('p','q'));
+    // }
+
     // 分数の文字式
     public function fractional_expression() {
+        $unitname = "分数の文字式";
+        $result = $this->get_fractional_expression();
+        $question = $result['question'];
+        return view('workbook.unit_template', compact('unitname','question'));
+    }
+    public function get_fractional_expression() {
         $p = rand(2, 9);
         $q = (-1)**rand(1,2) * rand(2, 9);
+        $sign = (1 + $p * $q < 0) ? "-" : ""; 
 
-        return view('workbook.unit.fractional_expression', compact('p','q'));
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）
+        $questions = [
+            [
+                'q_type' => 3,
+                'q' => "<p class=\"text-xl mt-4\">次の計算をしなさい。</p>
+                        $$ \\frac{ \,a\, }{ {$p} } " . $this->add_plus($q) . "\,a $$",
+                'a_type' => 3,
+                'a' => "$$ {$sign} \\frac{ \,{ " . abs(1 + $p * $q) . " }\, }{ { $p } }\,a $$",
+                'e_type' => 3,
+                'e' => "\[
+                            \\begin{aligned}
+                                与式 &= \\frac{\,a " . $this->add_plus($p * $q) . "\,a\,}{\,{$p}\,} \\\\
+                                    &= \\frac{ (1 " . $this->add_plus($p * $q) . ")\,a\,}{\,{$p}\,} \\\\
+                                    &= {$sign} \\frac{ \," . abs(1 + $p * $q) . "\, }{ {$p} }\,a 
+                            \\end{aligned}
+                        \]",
+            ],
+        ];
+        $q_index = rand(0,count($questions)-1);
+        $question = $questions[$q_index];
+        return compact('question');
     }
 
     // 方程式の変形
