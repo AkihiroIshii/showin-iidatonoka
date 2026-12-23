@@ -1043,7 +1043,124 @@ class WorkbookController extends Controller
         return view('workbook.unit.mul100', compact('a','b','m1','m2','ans'));
     }
 
-    // 帯分数
+    // ⇗公倍数
+    public function common_multiple(Request $request) {
+        // 互いに素な３つの整数をつくる。
+        do {
+            $a = rand(2, 3);
+            $b = rand(2, 7);
+            $c = rand(2, 7);
+            $d = rand(2, 9);
+        } while (!$this->arePairwiseCoprime4($a, $b, $c, $d));
+        $m = rand(2, 3);
+        $ma = $m * $a;
+        $mb = $m * $b;
+
+        $data = [
+            [
+                'a' => $a, 'b' => $b, 'c' => $c, 'exp' => "
+                    <p>1 以外に公約数がない場合、最小公倍数はそれらの数の積（{$a} × {$b} × {$c} = " . $a * $b * $c . "）である。</p>
+                "
+            ],
+            [
+                'a' => $a, 'b' => $ma, 'c' => $c, 'exp' => "
+                    <p>{$ma} の倍数はいずれも {$a} の倍数なので、{$ma} と {$c} の最小公倍数を考えればよい。</p>
+                "
+            ],
+            [
+                'a' => $d, 'b' => $ma, 'c' => $mb, 'exp' => "
+                    <p>{$ma}、{$mb} はいずれも {$m} の倍数であり、これらの最小公倍数は " . $m * $a * $b . " である。</p>
+                    <p>よって、{$d} と " . $m * $a * $b . " の最小公倍数を考えればよい。</p>
+                "
+            ],
+        ];
+
+        $idx = rand(0, count($data)-1);
+        $a = $data[$idx]['a'];
+        $b = $data[$idx]['b'];
+        $c = $data[$idx]['c'];
+
+        // 最小公倍数
+        $lcm = $this->lcm($this->lcm($a, $b), $c);
+
+        // グラフの最大値取得
+        $plot_max = $lcm;
+
+        // グラフ描画用
+        $width = 900;    //viewportの大きさ
+        $h_unit = 30;   // 帯グラフ１段分の高さ
+        $height = $h_unit * 6;
+        $w_margin = 50;
+
+        $w_unit_a = ($width - $w_margin) / ($lcm / $a);
+        $w_unit_b = ($width - $w_margin) / ($lcm / $b);
+        $w_unit_c = ($width - $w_margin) / ($lcm / $c);
+
+        $plot_par_e = [
+            'width' => $width,
+            'height' => $height,
+        ];
+
+        // 帯を作る
+        $plot_con_e = "";
+        // 外枠、網掛け
+        $plot_con_e .= "<rect x=\"0\" y=\"" . 0 . "\" width=\"" . $width - $w_margin . "\" height=\"" . $h_unit . "\" fill=\"transparent\" stroke=\"black\"/>";
+        $plot_con_e .= "<rect x=\"0\" y=\"" . 0 . "\" width=\"" . $w_unit_a . "\" height=\"" . $h_unit . "\" fill=\"blue\" fill-opacity=\"0.2\" stroke=\"black\"/>";
+        // $aごとの目盛り
+        for ($i = 1; $i <= ($lcm / $a); $i++) {
+            $plot_con_e .= "
+                <line x1=\"" . $w_unit_a * $i . "\" y1=\"" . 0 . "\" x2 =\"" . $w_unit_a * $i . "\" y2=\"" . $h_unit . "\" stroke=\"black\" stroke-width=\"2\"/>
+                <text x=\"" . $w_unit_a * $i - 5 . "\" y=\"" . $h_unit * 3/2 . "\" font-weight=\"bold\" font-size=\"16\" >
+                    " . $a * $i . "
+                </text>
+                ";
+        }
+        // 外枠
+        $plot_con_e .= "<rect x=\"0\" y=\"" . $h_unit * 2 . "\" width=\"" . $width - $w_margin . "\" height=\"" . $h_unit . "\" fill=\"transparent\" stroke=\"black\"/>";
+        $plot_con_e .= "<rect x=\"0\" y=\"" . $h_unit * 2 . "\" width=\"" . $w_unit_b . "\" height=\"" . $h_unit . "\" fill=\"red\" fill-opacity=\"0.2\" stroke=\"black\"/>";
+        // $bごとの目盛り
+        for ($i = 1; $i <= ($lcm / $b); $i++) {
+            $plot_con_e .= "
+                <line x1=\"" . $w_unit_b * $i . "\" y1=\"" . $h_unit * 2 . "\" x2 =\"" . $w_unit_b * $i . "\" y2=\"" . $h_unit * 3 . "\" stroke=\"black\" stroke-width=\"2\"/>
+                <text x=\"" . $w_unit_b * $i - 5 . "\" y=\"" . $h_unit * (3 + 1/2) . "\" font-weight=\"bold\" font-size=\"16\" >
+                    " . $b * $i . "
+                </text>
+                ";
+        }
+        // 外枠
+        $plot_con_e .= "<rect x=\"0\" y=\"" . $h_unit * 4 . "\" width=\"" . $width - $w_margin . "\" height=\"" . $h_unit . "\" fill=\"transparent\" stroke=\"black\"/>";
+        $plot_con_e .= "<rect x=\"0\" y=\"" . $h_unit * 4 . "\" width=\"" . $w_unit_c . "\" height=\"" . $h_unit . "\" fill=\"green\" fill-opacity=\"0.2\" stroke=\"black\"/>";
+        // $cごとの目盛り
+        for ($i = 1; $i <= ($lcm / $c); $i++) {
+            $plot_con_e .= "
+                <line x1=\"" . $w_unit_c * $i . "\" y1=\"" . $h_unit * 4 . "\" x2 =\"" . $w_unit_c * $i . "\" y2=\"" . $h_unit * 5 . "\" stroke=\"black\" stroke-width=\"2\"/>
+                <text x=\"" . $w_unit_c * $i - 5 . "\" y=\"" . $h_unit * (5 + 1/2) . "\" font-weight=\"bold\" font-size=\"16\" >
+                    " . $c * $i . "
+                </text>
+                ";
+        }
+
+        $questions = [
+            [
+                'q_type' => 3,
+                'q' => "<p class=\"leading-[3] mt-4 text-xl\">
+                            {$a}, {$b}, {$c} の最小公倍数を答えなさい。
+                        </p>",
+                'a_type' => 2,
+                'a' => $lcm,
+                'e_type' => 7,
+                'e' => "<div class=\"text-xl leading-[2] mb-4\">
+                            " . $data[$idx]['exp'] . "
+                        </div>",
+            ],
+        ];
+        $q_idx = rand(0, count($questions)-1);
+        $question = $questions[$q_idx];
+        $unitname = "⇗公倍数";
+        return view('workbook.unit_template', compact('unitname','question','plot_par_e','plot_con_e'));
+    }
+
+    // 帯分数⇔仮分数
     public function mixed_number(Request $request) {
         // 帯分数の整数部分
         $integer = rand(1, 9);
