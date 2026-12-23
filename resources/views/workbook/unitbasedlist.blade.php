@@ -63,7 +63,7 @@
                         <x-td class="font-bold">
                             <div class="flex flex-wrap gap-4">
                                 <x-button-link color="lime">
-                                    <a href="{{route('workbook.unit.mul100')}}">10倍、100倍</a>
+                                    <a href="{{route('workbook.unit.mul100')}}">⇗10倍、100倍</a>
                                 </x-button-link>
                             </div>
                         </x-td>

@@ -1032,7 +1032,7 @@ class WorkbookController extends Controller
         return view('workbook.unit_template', compact('unitname','question','plot_par_e','plot_con_e'));
     }
 
-    // 10倍、100倍
+    // ⇗10倍、100倍
     public function mul100() {
         $a = rand(2, 9);
         $m1 = 10 ** rand(0, 2);
@@ -1040,8 +1040,35 @@ class WorkbookController extends Controller
         $m2 = 10 ** rand(1, 2);
         $ans = $a * $m1 * $b * $m2;
 
-        return view('workbook.unit.mul100', compact('a','b','m1','m2','ans'));
+        $questions = [
+            [
+                'q_type' => 3,
+                'q' => "<p class=\"leading-[3] mt-4 text-xl\">
+                            <p class=\"text-xl\">問．次の計算をしなさい。</p>
+                            $$ " . $a * $m1 . " \\times " . $b * $m2 . " $$
+                        </p>",
+                'a_type' => 2,
+                'a' => $ans,
+                'e_type' => 3,
+                'e' => "<div class=\"text-xl leading-[2] mb-4\">
+                            \\[
+                                \\begin{aligned}
+                                    " . $a * $m1 . " \\times " . $b * $m2 . " &= ({$a} \\times {$m1}) \\times ({$b} \\times {$m2}) \\\\
+                                        &= {$a} \\times {$b} \\times " . $m1 * $m2 . " \\\\
+                                        &= " . $a * $b . " \\times " . $m1 * $m2 . " \\\\
+                                        &= {$ans}
+                                \\end{aligned}
+                            \\]
+                            <p>まず \({$a} \\times {$b}\) を計算し、式に含まれる数と同じだけ \(0\) を付け足せばよいことがわかる。</p>
+                        </div>",
+            ],
+        ];
+        $q_idx = rand(0, count($questions)-1);
+        $question = $questions[$q_idx];
+        $unitname = "⇗10倍、100倍";
+        return view('workbook.unit_template', compact('unitname','question'));
     }
+
 
     // ⇗公倍数
     public function common_multiple(Request $request) {
