@@ -830,8 +830,11 @@
                                     <a href="{{route('workbook.h_math_triangle_centers')}}">三角形の五心</a>
                                 </x-button-link>
                                 <x-button-link>
-                                    <a href="{{route('workbook.h_math_menelaus_ceva')}}">メネラウスの定理・チェバの定理</a>
+                                    <a href="{{route('workbook.h_math_menelaus_ceva')}}">チェバの定理</a>
                                 </x-button-link>
+                                {{-- <x-button-link>
+                                    <a href="{{route('workbook.h_math_menelaus_ceva')}}">メネラウスの定理・チェバの定理</a>
+                                </x-button-link> --}}
                                 <x-button-link>
                                     <a href="{{route('workbook.h_math_covariance')}}">共分散</a>
                                 </x-button-link>
