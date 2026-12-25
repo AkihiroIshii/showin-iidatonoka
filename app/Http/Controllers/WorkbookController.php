@@ -2687,14 +2687,6 @@ class WorkbookController extends Controller
         return view('workbook.unit.distributive_law2', compact('a','b','c','d'));
     }
 
-    // // 分数の文字式
-    // public function fractional_expression() {
-    //     $p = rand(2, 9);
-    //     $q = (-1)**rand(1,2) * rand(2, 9);
-
-    //     return view('workbook.unit.fractional_expression', compact('p','q'));
-    // }
-
     // 分数の文字式
     public function fractional_expression() {
         $unitname = "分数の文字式";
@@ -16835,6 +16827,954 @@ class WorkbookController extends Controller
         $plot_con_e = $question['pe'];
         return compact('question','plot_par_q','plot_con_q','plot_par_e','plot_con_e');
     }
+
+    // メネラウスの定理・チェバの定理
+    public function h_math_menelaus_ceva() {
+        $unitname = "メネラウスの定理・チェバの定理";
+        $result = $this->get_h_math_menelaus_ceva();
+        $question = $result['question'];
+        $plot_par_q = $result['plot_par_q'];
+        $plot_con_q = $result['plot_con_q'];
+        $plot_par_e = $result['plot_par_e'];
+        $plot_con_e = $result['plot_con_e'];
+        return view('workbook.unit_template', compact('unitname','question','plot_par_q','plot_con_q','plot_par_e','plot_con_e'));
+    }
+    public function get_h_math_menelaus_ceva() {
+        // グラフ描画用
+        $size = 400;    //viewportの大きさ（仮）
+        $margin = 40;
+        
+
+        // 変数
+        $BD = rand(2, 5);
+        $DC = rand(2, 5);
+        $BF = rand(2, 5);
+        $FA = rand(2, 5);
+        $ang_ABC = 10 * rand(3, 7);    // BOとBCのなす角（30～70°⇒ラジアン）
+        // $BD = 5; $DC = 3; $BF = 2; $FA = 2; $ang_ABC = 40;
+        // $BD = 2; $DC = 5; $BF = 1; $FA = 3; $ang_ABC = 60;
+        $theta_ABC = 2 * M_PI * $ang_ABC/360;    // BCとBAのなす角（30～70°⇒ラジアン）
+
+
+        // 導出される値
+        $AB = $BF + $FA;
+        $BC = $BD + $DC;
+        $scale = ($size - 2 * $margin) / max($AB, $BC); // x=1 に相当する描画エリアでの単位長
+        $CEperEA = $this->simplify_fraction($DC*$BF, $BD*$FA);
+        $r_CE = $CEperEA['numerator'];  // CE:EA の整数比でのCE
+        $r_EA = $CEperEA['denominator'];    // CE:EA の整数比でのEA
+        $BDperDC = $this->simplify_fraction($BD, $DC);
+        $r_BD = $BDperDC['numerator'];  // BD:DC の整数比でのBD
+        $r_DC = $BDperDC['denominator'];    // BD:DC の整数比でのDC
+        $BFperFA = $this->simplify_fraction($BF, $FA);
+        $r_BF = $BFperFA['numerator'];  // BF:FA の整数比でのBF
+        $r_FA = $BFperFA['denominator'];    // BF:FA の整数比でのFA
+
+        /****** 各頂点の座標 *****/
+        $Ax = $AB * cos($theta_ABC);
+        $Ay = $AB * sin($theta_ABC);
+        $Bx = 0;
+        $By = 0;
+        $Cx = $BC;
+        $Cy = 0;
+        $Dx = $BD;  // BC上の点
+        $Dy = 0;
+        $Fx = $BF * cos($theta_ABC);   // AB上の点
+        $Fy = $BF * sin($theta_ABC);
+
+        // 直線ADが x = Ax になるときに注意。
+        if(abs($Ax - $Dx) < 10**(-10)) {
+            $Ox_ce_in = $Ax;
+            $Oy_ce_in = $Fy*($Cx - $Ax) / ($Cx - $Fx);
+        } else {
+            $Ox_ce_in = ($Fy*$Cx*($Ax - $Dx) + $Ay*$Dx*($Cx - $Fx)) / ($Ay*($Cx - $Fx) + $Fy*($Ax - $Dx)); // 三角形内部の点O（チェバ、内部）
+            $Oy_ce_in = ($Ay/($Ax - $Dx)) * ($Ox_ce_in - $Dx);
+        }
+        $Ex = ($Ay*$Cx/($Cx - $Ax)) * ($Ox_ce_in*($Cx - $Ax) / ($Oy_ce_in*($Cx - $Ax) + $Ay*$Ox_ce_in)); // CA上の点
+        $Ey = $Oy_ce_in * $Ex / $Ox_ce_in;
+
+        $q_idx = rand(0, 3);    // 問題番号を選ぶ
+    $q_idx = 0;
+        switch ($q_idx) {
+            case 0: // チェバの定理（点Oは三角形の内部）
+                break;
+            case 1: // チェバの定理（点Oは三角形の外部）
+                $E2x = 2 * $Cx - $Ex;
+                $E2y = -$Ey;
+                $F2x = -$Fx;
+                $F2y = -$Fy;
+                $Ox_ce_out = $Cx*$E2x*$F2y / ($E2x*$F2y + $E2y*($Cx - $F2x));
+                $Oy_ce_out = $E2y * $Ox_ce_out / $E2x;
+
+                // 平行線に使えそう？
+                // $E2x = ($Cx - $Fx) * ($AB / $FA);
+                // $E2y = -$Fy * ($AB / $FA);
+                // $F2x = $Cx - $Ex * (($r_CE + $r_EA) / $r_EA);
+                // $F2y = -$Ex * (($r_CE + $r_EA) / $r_EA);
+                // $Ox_ce_out = 2 * $Dx - $Ox_ce_in;
+                // $Oy_ce_out = -$Oy_ce_in;
+                break;
+        }
+
+        // プロット用に書き換え（$scale倍する）。
+        $Ax = $Ax * $scale;
+        $Ay = $Ay * $scale;
+        $Cx = $Cx * $scale;
+        $Dx = $Dx * $scale;
+        $Ex = $Ex * $scale;
+        $Ey = $Ey * $scale;
+        $Fx = $Fx * $scale;
+        $Fy = $Fy * $scale;
+        $Ox_ce_in = $Ox_ce_in * $scale;
+        $Oy_ce_in = $Oy_ce_in * $scale;
+
+        switch ($q_idx) {
+            case 0: // チェバの定理（点Oは三角形の内部）
+                break;
+            case 1: // チェバの定理（点Oは三角形の外部）
+                // プロット用に書き換え（$scale倍する）。
+                $E2x = $E2x * $scale;
+                $E2y = $E2y * $scale;
+                $F2x = $F2x * $scale;
+                $F2y = $F2y * $scale;
+                $Ox_ce_out = $Ox_ce_out * $scale;
+                $Oy_ce_out = $Oy_ce_out * $scale;
+                break;
+        }
+
+        switch ($q_idx) {
+            case 0: // チェバの定理（点Oは三角形の内部）
+                $vb_width = max($Ax, $Cx) + 2 * $margin;
+                $vb_xfrom = -$margin;
+                $vb_height = $Ay + 2 * $margin;
+                $vb_yfrom = -$Ay - $margin;
+                break;
+            case 1: // チェバの定理（点Oは三角形の外部）
+                $vb_width = max(max($Ax, $Cx), $E2x) - $F2x + 2 * $margin;
+                $vb_xfrom = $F2x - $margin;
+                $vb_height = ($Ay - min($F2y, $E2y)) + 2 * $margin;
+                $vb_yfrom = -$Ay - $margin;
+                break;
+        }
+        
+        $plot_par_q = $plot_par_e = [
+            'vb_width' => $vb_width,
+            'vb_height' => $vb_height,
+            'vb_xfrom' => $vb_xfrom,
+            'vb_yfrom' => $vb_yfrom,
+        ];
+
+        // プロット用に書き換え（yの符号を逆にする）。
+        $Ay = -$Ay;
+        $Ey = -$Ey;
+        $Fy = -$Fy;
+        $Oy_ce_in = -$Oy_ce_in;
+        switch ($q_idx) {
+            case 0: // チェバの定理（点Oは三角形の内部）
+                break;
+            case 1: // チェバの定理（点Oは三角形の外部）
+                $E2y = -$E2y;
+                $F2y = -$F2y;
+                $Oy_ce_out = -$Oy_ce_out;
+                break;
+        }
+
+        // 共通の三角形
+        $plot_base = "
+            <!-- 三角形 -->
+            <path d=\"M{$Ax} {$Ay} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" />
+            <!-- 頂点 -->
+            <text x=\"" . $Ax - 5 . "\" y=\"" . $Ay - 5 . "\" font-weight=\"bold\" font-size=\"18\">A</text>
+            <text x=\"" . $Bx - 5 . "\" y=\"" . $By + 20 . "\" font-weight=\"bold\" font-size=\"18\">B</text>
+            <text x=\"" . $Cx - 5 . "\" y=\"" . $Cy + 20 . "\" font-weight=\"bold\" font-size=\"18\">C</text>
+            ";
+
+        switch ($q_idx) {
+            case 0: // チェバの定理（点Oは三角形の内部）
+                $plot_q = $plot_base . "
+                    <!-- 頂点 -->
+                    <text x=\"" . $Dx - 5 . "\" y=\"" . $Dy + 20 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+                    <text x=\"" . $Ex + 10 . "\" y=\"" . $Ey + 10 . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+                    <text x=\"" . $Fx - 15 . "\" y=\"" . $Fy . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+                    <text x=\"" . $Ox_ce_in - 5 . "\" y=\"" . $Oy_ce_in - 10 . "\" font-weight=\"bold\" font-size=\"18\">O</text>
+                    <!-- 補助線 -->
+                    <line x1=\"{$Ax}\" y1=\"{$Ay}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Bx}\" y1=\"{$By}\" x2=\"{$Ex}\" y2=\"{$Ey}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$Fx}\" y2=\"{$Fy}\" stroke=\"black\" stroke-width=\"1\" />
+                ";
+                $plot_e = $plot_q . "
+                    <!-- 三角形（色） -->
+                    <path d=\"M{$Ox_ce_in} {$Oy_ce_in} L {$Ax} {$Ay} L {$Bx} {$By} Z\" fill=\"blue\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                    <path d=\"M{$Ox_ce_in} {$Oy_ce_in} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"red\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                    <path d=\"M{$Ox_ce_in} {$Oy_ce_in} L {$Cx} {$Cy} L {$Ax} {$Ay} Z\" fill=\"green\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                ";
+
+                $q = "<div class=\"leading-[2]\">
+                        <p>BD : DC = {$r_BD} : {$r_DC}、BF : FA = {$r_BF} : {$r_FA} のとき、CE : EA を求めよ。</p>
+                    </div>";
+                $ans = "{$r_CE} : {$r_EA}";
+                $exp = "<div class=\"leading-[3] mb-4 text-xl\">
+                            <p class=\"text-center text-xl mb-4\">【解法１：チェバの定理をそのまま適用する】</p>
+                            <p>
+                                チェバの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                                
+                            </p>
+                            <p>
+                                \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \\frac{\,{$r_BD}\,}{\,{$r_DC}\,} \\times \mathrm{ \\frac{\,CE\,}{\,EA\,} } = 1 \).
+                                　整理すると、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+                                よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+                            </p>
+                        </div>
+                        <div class=\"leading-[2] mt-6 text-xl\">
+                            <p class=\"text-center text-xl\">【解法２：チェバの定理の導出に沿って考える】</p>
+                            <p>面倒かもしれないが、定理の導出に沿って考えることに慣れておくと、様々な形に対応できるようになるので紹介しておこう。</p>
+                            <p>
+                                △ABC を、下図のように 
+                                <span class=\"bg-blue-200\">△OAB</span>、
+                                <span class=\"bg-red-200\">△OBC</span>、
+                                <span class=\"bg-green-200\">△OCA</span>　
+                                に分けて、それぞれ \({\color{blue} S_1}, {\color{red} S_2}, {\color{green} S_3}\) とする。
+                            </p>
+                            <p>
+                                \({\color{blue} S_1},\,{\color{green} S_3}\) は、底辺 OA が共通で、高さの比が BD : DC なので、
+                                \({\color{blue} S_1} : {\color{green} S_3} = \mathrm{BD : DC} = {$r_BD} : {$r_DC}\) （①）。
+                            </p>
+                            <p>同様に、\({\color{red} S_2},\,{\color{blue} S_1}\) は OB が共通の底辺なので、\({\color{red} S_2} : {\color{blue} S_1} = \mathrm{CE : EA}\)（②）。</p>
+                            <p>\({\color{green} S_3},\,{\color{red} S_2}\) は OC が共通の底辺なので、\({\color{green} S_3} : {\color{red} S_2} = \mathrm{AF : FB} = {$r_FA} : {$r_BF}\)（③）。① ② ③ より、</p>
+                            $$
+                                \\frac{\,\color{blue} S_1\,}{\,\color{green} S_3\,}
+                                \cdot \\frac{\,\color{red} S_2\,}{\,\color{blue} S_1\,}
+                                \cdot \\frac{\,\color{green} S_3\,}{\,\color{red} S_2\,}
+                                = \mathrm{ \\frac{BD}{DC} \cdot \\frac{CE}{EA} \cdot \\frac{AF}{FB} }
+                                = 
+                                \\frac{\,{$r_BD}\,}{\,{$r_DC}\,}
+                                \\times \mathrm{\\frac{CE}{EA}}
+                                \\times \\frac{\,{$r_FA}\,}{\,{$r_BF}\,}
+                            $$
+                            <p>最左辺は約分すると打ち消し合うので 1 になる（これと中央の式を結んだものがチェバの定理である）。</p>
+                            <p class=\"my-2\">
+                                さて、最左辺と最右辺に注目すれば、
+                                \(\displaystyle 1 = " . $this->fracnum_to_str($r_EA, $r_CE, "", 1) . "
+                                \\times \mathrm{\\frac{CE}{EA}}\,\)
+                                なので、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+                                よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+                            </p>
+                        </div>";
+                break;
+            case 1: // チェバの定理（点Oは三角形の外部）
+                $plot_q = $plot_base . "
+                    <!-- 頂点 -->
+                    <text x=\"" . $Dx - 5 . "\" y=\"" . $Dy - 10 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+                    <text x=\"" . $E2x + 10 . "\" y=\"" . $E2y + 10 . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+                    <text x=\"" . $F2x - 15 . "\" y=\"" . $F2y . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+                    <text x=\"" . $Ox_ce_out - 5 . "\" y=\"" . $Oy_ce_out + 20 . "\" font-weight=\"bold\" font-size=\"18\">O</text>
+                    <!-- 補助線 -->
+                    <line x1=\"{$Ax}\" y1=\"{$Ay}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Bx}\" y1=\"{$By}\" x2=\"{$E2x}\" y2=\"{$E2y}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$F2x}\" y2=\"{$F2y}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Bx}\" y1=\"{$By}\" x2=\"{$F2x}\" y2=\"{$F2y}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$E2x}\" y2=\"{$E2y}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Dx}\" y1=\"{$Dy}\" x2=\"{$Ox_ce_out}\" y2=\"{$Oy_ce_out}\" stroke=\"black\" stroke-width=\"1\" />
+
+                    <line x1=\"{$Bx}\" y1=\"{$By}\" x2=\"{$Ex}\" y2=\"{$Ey}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$Fx}\" y2=\"{$Fy}\" stroke=\"black\" stroke-width=\"1\" />
+                ";
+                $plot_e = $plot_q . "
+                    <!-- 三角形（色） -->
+                    <path d=\"M{$Ox_ce_out} {$Oy_ce_out} L {$Ax} {$Ay} L {$Bx} {$By} Z\" fill=\"blue\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                    <path d=\"M{$Ox_ce_out} {$Oy_ce_out} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"red\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                    <path d=\"M{$Ox_ce_out} {$Oy_ce_out} L {$Cx} {$Cy} L {$Ax} {$Ay} Z\" fill=\"green\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                ";
+                $q = "<div class=\"leading-[2]\">
+                            <p>BD : DC = {$r_BD} : {$r_DC}、BF : FA = {$r_BF} : {$r_FA} のとき、CE : EA を求めよ。</p>
+                        </div>";
+                $ans = "{$r_CE} : {$r_EA}";
+                $exp = "<div class=\"leading-[3] mb-4 text-xl\">
+                            <p class=\"text-center text-xl mb-4\">【解法１：チェバの定理をそのまま適用する】</p>
+                            <p>
+                                チェバの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                                
+                            </p>
+                            <p>
+                                \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \\frac{\,{$r_BD}\,}{\,{$r_DC}\,} \\times \mathrm{ \\frac{\,CE\,}{\,EA\,} } = 1 \).
+                                　整理すると、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+                                よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+                            </p>
+                        </div>
+                        <div class=\"leading-[2] mt-6 text-xl\">
+                            <p class=\"text-center text-xl\">【解法２：チェバの定理の導出に沿って考える】</p>
+                            <p>面倒かもしれないが、定理の導出に沿って考えることに慣れておくと、様々な形に対応できるようになるので紹介しておこう。</p>
+                            <p>
+                                △ABC を、下図のように 
+                                <span class=\"bg-blue-200\">△OAB</span>、
+                                <span class=\"bg-red-200\">△OBC</span>、
+                                <span class=\"bg-green-200\">△OCA</span>　
+                                に分けて、それぞれ \({\color{blue} S_1}, {\color{red} S_2}, {\color{green} S_3}\) とする。
+                            </p>
+                            <p>
+                                \({\color{blue} S_1},\,{\color{green} S_3}\) は、底辺 OA が共通で、高さの比が BD : DC なので、
+                                \({\color{blue} S_1} : {\color{green} S_3} = \mathrm{BD : DC} = {$r_BD} : {$r_DC}\) （①）。
+                            </p>
+                            <p>同様に、\({\color{red} S_2},\,{\color{blue} S_1}\) は OB が共通の底辺なので、\({\color{red} S_2} : {\color{blue} S_1} = \mathrm{CE : EA}\)（②）。</p>
+                            <p>\({\color{green} S_3},\,{\color{red} S_2}\) は OC が共通の底辺なので、\({\color{green} S_3} : {\color{red} S_2} = \mathrm{AF : FB} = {$r_FA} : {$r_BF}\)（③）。① ② ③ より、</p>
+                            $$
+                                \\frac{\,\color{blue} S_1\,}{\,\color{green} S_3\,}
+                                \cdot \\frac{\,\color{red} S_2\,}{\,\color{blue} S_1\,}
+                                \cdot \\frac{\,\color{green} S_3\,}{\,\color{red} S_2\,}
+                                = \mathrm{ \\frac{BD}{DC} \cdot \\frac{CE}{EA} \cdot \\frac{AF}{FB} }
+                                = 
+                                \\frac{\,{$r_BD}\,}{\,{$r_DC}\,}
+                                \\times \mathrm{\\frac{CE}{EA}}
+                                \\times \\frac{\,{$r_FA}\,}{\,{$r_BF}\,}
+                            $$
+                            <p>最左辺は約分すると打ち消し合うので 1 になる（これと中央の式を結んだものがチェバの定理である）。</p>
+                            <p class=\"my-2\">
+                                さて、最左辺と最右辺に注目すれば、
+                                \(\displaystyle 1 = " . $this->fracnum_to_str($r_EA, $r_CE, "", 1) . "
+                                \\times \mathrm{\\frac{CE}{EA}}\,\)
+                                なので、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+                                よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+                            </p>
+                        </div>";
+                break;
+        }
+
+
+        // // 外心を加えた図
+        // $plot_O = $plot_base;
+        // $plot_O .= "
+        //     <!-- 頂点 -->
+        //     <text x=\"" . $Ox + 5 . "\" y=\"" . $Oy + 10 . "\" font-weight=\"bold\" font-size=\"18\">O</text>
+        //     <!-- 補助線 -->
+        //     <line x1=\"{$Ox}\" y1=\"{$Oy}\" x2=\"{$Ax}\" y2=\"{$Ay}\" stroke=\"black\" stroke-width=\"1\" />
+        //     <line x1=\"{$Ox}\" y1=\"{$Oy}\" x2=\"{$Bx}\" y2=\"{$By}\" stroke=\"black\" stroke-width=\"1\" />
+        //     <!-- 角度 -->
+        //     <path d=\"M " . $Cx -$ur * cos(2 * M_PI * $angle_ACB / 360) . " " . -$ur * sin(2 * M_PI * $angle_ACB / 360) . " A {$ur} {$ur}, 0, 0, 0, " . $Cx - $ur . " 0\" fill=\"transparent\" stroke=\"black\" stroke-width=\"2\" />   
+        //     <text x=\"" . $Cx - 2.5 * $ur . "\" y=\"" . -$ur / 2 . "\" font-weight=\"bold\" font-size=\"18\">{$angle_ACB}°</text>
+        //     <path d=\"M {$Bx} {$By} L " . $ur * cos($theta1) . " " . -$ur * sin($theta1) . " 
+        //         A {$ur} {$ur}, 0, 0, 0, " . $ur * cos(($theta1 + $theta2)/ 2) . " " . $ur * -sin(($theta1 + $theta2)/ 2) . " Z\" 
+        //         fill=\"blue\" fill-opacity=\"0.4\"/>   
+        // ";
+        // $plot_e2 = $plot_O . "
+        //     <!-- 外接円 -->
+        //     <circle cx=\"{$Ox}\" cy=\"{$Oy}\" r=\"" . $R * $scale . "\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />                
+        //     <!-- 角度 -->
+        //     <path d=\"M " . $Ox + $ur * cos($theta2) . " " . $Oy - $ur * sin($theta2) . " 
+        //         A {$ur} {$ur}, 0, 0, 0, " . $Ox - $ur * cos($theta1) . " " . $Oy + $ur * sin($theta1) . "\" 
+        //         fill=\"transparent\" stroke=\"black\" stroke-width=\"2\" />   
+        //     <text x=\"" . $Ox - 2.5 * $ur . "\" y=\"" . $Oy - $ur / 2 . "\" font-weight=\"bold\" font-size=\"18\">" . $angle_ACB * 2 . "°</text>
+        // ";
+
+        // // 内心を加えた図
+        // $plot_I = $plot_base;
+        // $plot_I .= "
+        //     <!-- 内接円 -->
+        //     <circle cx=\"{$Ix}\" cy=\"{$Iy}\" r=\"" . $r . "\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />                
+        //     <circle cx=\"{$Ix}\" cy=\"{$Iy}\" r=\"2\" fill=\"black\" stroke=\"black\" stroke-width=\"1\" />                
+        // ";
+        // $plot_e3 = $plot_I . "
+        //     <!-- 頂点 -->
+        //     <text x=\"" . $Ix + 5 . "\" y=\"" . $Iy + 10 . "\" font-weight=\"bold\" font-size=\"18\">I</text>
+        //     <text x=\"" . $Dx + 10 . "\" y=\"" . $Dy + 5 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+        //     <text x=\"" . $Ex - 15 . "\" y=\"" . $Ey - 10 . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+        //     <text x=\"" . $Fx - 5 . "\" y=\"" . $Fy + 20 . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+        //     <!-- 補助線 -->
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Ax}\" y2=\"{$Ay}\" stroke=\"black\" stroke-width=\"1\" />
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Bx}\" y2=\"{$By}\" stroke=\"black\" stroke-width=\"1\" />
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Cx}\" y2=\"{$Cy}\" stroke=\"black\" stroke-width=\"1\" />
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Cx}\" y2=\"{$Cy}\" stroke=\"black\" stroke-width=\"1\" />
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"blue\" stroke-width=\"2\" />
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Ex}\" y2=\"{$Ey}\" stroke=\"red\" stroke-width=\"2\" />
+        //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Fx}\" y2=\"{$Fy}\" stroke=\"green\" stroke-width=\"2\" />
+        //     <!-- 三角形 -->
+        //     <path d=\"M{$Ax} {$Ay} L {$Ix} {$Iy} L {$Cx} {$Cy} Z\" fill=\"blue\" fill-opacity=\"0.2\"/>
+        //     <path d=\"M{$Ax} {$Ay} L {$Ix} {$Iy} L {$Bx} {$By} Z\" fill=\"red\" fill-opacity=\"0.2\"/>
+        //     <path d=\"M{$Bx} {$By} L {$Ix} {$Iy} L {$Cx} {$Cy} Z\" fill=\"green\" fill-opacity=\"0.2\"/>
+        // ";
+
+
+        // q：問、a：答、e：解説
+        // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）、5:グラフ描画
+            // [
+            //     'q_type' => 8,
+            //     'q' => "<div class=\"leading-[2]\">
+            //                 <p>BD : DC = {$r_BD} : {$r_DC}、BF : FA = {$r_BF} : {$r_FA} のとき、CE : EA を求めよ。</p>
+            //             </div>",
+            //     'a_type' => 2,
+            //     'a' => "{$r_CE} : {$r_EA}",
+            //     'e_type' => 8,
+            //     'e' => "<div class=\"leading-[3] mb-4\">
+            //                 <p class=\"text-center text-xl mb-4\">【解法１：チェバの定理】</p>
+            //                 <p>
+            //                     チェバの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                                
+            //                 </p>
+            //                 <p>
+            //                     \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \\frac{\,{$r_BD}\,}{\,{$r_DC}\,} \\times \mathrm{ \\frac{\,CE\,}{\,EA\,} } = 1 \).
+            //                     　整理すると、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+            //                     よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+            //                 </p>
+            //             </div>
+            //             <div class=\"leading-[2] mt-6\">
+            //                 <p class=\"text-center text-xl\">【解法２：チェバの定理の導出と同じ考え方】</p>
+            //                 <p>
+            //                     △ABC を、下図のように 
+            //                     <span class=\"bg-blue-200\">△OAB</span>、
+            //                     <span class=\"bg-red-200\">△OBC</span>、
+            //                     <span class=\"bg-green-200\">△OCA</span>　
+            //                     に分けて考える。
+            //                 </p>
+            //                 <p><span class=\"bg-blue-200\">△OAB</span> と <span class=\"bg-green-200\">△OCA</span> は、底辺 OA が共通で、高さの比が BD : DC なので、</p>
+            //                 <p><span class=\"underline\"><span class=\"bg-blue-200\">△OAB</span> ： <span class=\"bg-green-200\">△OCA</span> = BD : DC = {$r_BD} : {$r_DC}</span> である。</p>
+            //                 <p>同様に、OB を共通の底辺と見れば、<span class=\"underline\"><span class=\"bg-red-200\">△OBC</span> ： <span class=\"bg-blue-200\">△OAB</span> = CE : EA = {$r_CE} : {$r_EA}</span> 。</p>
+            //                 <p>OC を共通の底辺と見れば、<span class=\"underline\"><span class=\"bg-green-200\">△OCA</span> ： <span class=\"bg-red-200\">△OBC</span> = AF : FB = {$r_FA} : {$r_BF}</span> 。よって、</p>
+            //                 $$
+            //                     \\frac{\color{blue} \mathrm{\\triangle OAB}}{\color{green} \mathrm{\\triangle OCA}}
+            //                     \cdot \\frac{\color{red} \mathrm{\\triangle OBC}}{\color{blue} \mathrm{\\triangle OAB}}
+            //                     \cdot \\frac{\color{green} \mathrm{\\triangle OCA}}{\color{red} \mathrm{\\triangle OBC}}
+            //                     = 
+            //                     \\frac{\color{blue} \mathrm{BD}}{\color{green} \mathrm{DC}}
+            //                     \cdot \\frac{\color{red} \mathrm{CE}}{\color{blue} \mathrm{EA}}
+            //                     \cdot \\frac{\color{green} \mathrm{AF}}{\color{red} \mathrm{FB}}
+            //                     = 
+            //                     \\frac{\,{$r_BD}\,}{\,{$r_DC}\,}
+            //                     \\times \\frac{\color{red} \mathrm{CE}}{\color{blue} \mathrm{EA}}
+            //                     \\times \\frac{\,{$r_FA}\,}{\,{$r_BF}\,}
+            //                 $$
+            //                 <p>最左辺は約分すると打ち消し合うので、1 になる。これと中央の式を結んだものがチェバの定理である。</p>
+            //                 <p>
+            //                     さて、最左辺と最右辺に注目すれば、
+            //                     \(\displaystyle 1 = " . $this->fracnum_to_str($r_EA, $r_CE, "", 1) . "
+            //                     \\times \\frac{\color{red} \mathrm{CE}}{\color{blue} \mathrm{EA}}\,\)
+            //                     なので、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+            //                     よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+            //                 </p>
+            //                 <p>
+            //             </div>
+            //             ",
+            //     'pq' => $plot_ce_in,
+            //     'pe' => $plot_ce_in_exp,
+            // ],
+        $question = [
+            'q_type' => 8,
+            'q' => $q,
+            'a_type' => 2,
+            'a' => $ans,
+            'e_type' => 8,
+            'e' => $exp,
+            'pq' => $plot_q,
+            'pe' => $plot_e,
+            // [
+            //     'q_type' => 8,
+            //     'q' => "<div class=\"leading-[2]\">
+            //                 <p>下図にて、点 O は △ABC の外心である。∠ACB = {$angle_ACB}° のとき、<span class=\"bg-blue-200\">∠OBA </span>は何度か。</p>
+            //             </div>",
+            //     'a_type' => 2,
+            //     'a' => ($a2 - $a1) / 2 . "^{\circ}",
+            //     'e_type' => 8,
+            //     'e' => "<div class=\"leading-[2] mb-4\">
+            //                 <p>外心は外接円の中心である。中心角は円周角の２倍なので、∠AOB = 2 × ∠ACB = " . 2 * $angle_ACB . "°.</p>
+            //                 <p>△AOB について、外接円の半径は等しいから OA = OB。よって △AOB は二等辺三角形であり、</p>
+            //                 <p>∠OAB = ∠OBA。内角の和は 180° なので、2 × ∠OBA + " . 2 * $angle_ACB . "° = 180°. よって、∠OBA = " . ($a2 - $a1) / 2 . "°.</p>
+            //             </div>
+            //             ",
+            //     'pq' => $plot_O,
+            //     'pe' => $plot_e2,
+            // ],
+            // [
+            //     'q_type' => 8,
+            //     'q' => "<div class=\"leading-[2]\">
+            //                 <p>下図の △ABC の面積が \(\displaystyle {$S_ABC_I} \,\mathrm{cm}^2\) で、AB = {$c_val} cm、</p>
+            //                 <p>BC = {$a_val} cm、CA = {$b_val} cm とする。内接円の半径を求めよ。</p>
+            //             </div>",
+            //     'a_type' => 2,
+            //     'a' => "{$r_val}\,\mathrm{cm}",
+            //     'e_type' => 8,
+            //     'e' => "<div class=\"leading-[2] mb-4\">
+            //                 <p>内接円の中心（内心）を I とする。下図のように、内心 I から各辺に下ろした垂線との交点を、</p>
+            //                 <p>それぞれ D、E、F とする。これらの垂線は内接円の半径（\(r\) とする）に等しい。よって、</p>
+            //                 <p>
+            //                     下図のように △ABC を分割して考えると、△ABC 
+            //                     = <span class=\"bg-blue-200\">△CIA</span>
+            //                     + <span class=\"bg-red-200\">△AIB</span>
+            //                     + <span class=\"bg-green-200\">△BIC</span>
+            //                      であるから、
+            //                 </p>
+            //                 \[
+            //                     \\begin{aligned}
+            //                         \\triangle \mathrm{ABC}
+            //                             &=  \\left(\\frac{1}{\,2\,} \mathrm{AC} \\times \mathrm{DI} \\right)
+            //                                 + \\left(\\frac{1}{\,2\,} \mathrm{AB} \\times \mathrm{EI} \\right)
+            //                                 + \\left(\\frac{1}{\,2\,} \mathrm{BC} \\times \mathrm{FI} \\right) \\\\
+            //                             &=  \\left(\\frac{1}{\,2\,} \mathrm{AC} \\times r \\right)
+            //                                 + \\left(\\frac{1}{\,2\,} \mathrm{AB} \\times r \\right)
+            //                                 + \\left(\\frac{1}{\,2\,} \mathrm{BC} \\times r \\right) \\\\
+            //                             &= \\frac{1}{\,2\,} (\mathrm{AC} + \mathrm{AB} + \mathrm{BC})\,r \\\\
+            //                             &= \\frac{r}{\,2\,} \\times ({$b_val} + {$c_val} + {$a_val}) 
+            //                                 = \\frac{r}{\,2\,} \\times {$perimeter_val} 
+            //                                 = {$r_eff_str}
+            //                     \\end{aligned}
+            //                 \]
+            //             </div>
+            //             <p>
+            //                 問題文より \(\displaystyle \\triangle \mathrm{ABC} = {$S_ABC_I} \,\mathrm{cm}^2\) なので、\(\displaystyle {$r_eff_str} = {$S_ABC_I}\).
+            //                 よって、\(\displaystyle r = {$r_val} \,\mathrm{cm}\).
+            //             </p>
+            //             ",
+            //     'pq' => $plot_I,
+            //     'pe' => $plot_e3,
+            // ],
+        ];
+        // $q_index = rand(0,count($questions)-1);
+        // $question = $questions[$q_index];
+
+        $plot_con_q = $question['pq'];
+        $plot_con_e = $question['pe'];
+        return compact('question','plot_par_q','plot_con_q','plot_par_e','plot_con_e');
+    }
+    // public function get_h_math_menelaus_ceva() {
+    //     // グラフ描画用
+    //     $size = 400;    //viewportの大きさ（仮）
+    //     $margin = 40;
+    //     $vb_width = $size;
+        
+    //     // 変数
+    //     $BD = rand(1, 5);
+    //     $DC = rand(1, 5);
+    //     $BF = rand(1, 5);
+    //     $FA = rand(1, 5);
+    //     $ang_ABC = 10 * rand(3, 7);    // BOとBCのなす角（30～70°⇒ラジアン）
+    //     // $BD = 5; $DC = 3; $BF = 2; $FA = 2; $ang_ABC = 40;
+    //     // $BD = 2; $DC = 5; $BF = 1; $FA = 3; $ang_ABC = 60;
+    //     $theta_ABC = 2 * M_PI * $ang_ABC/360;    // BCとBAのなす角（30～70°⇒ラジアン）
+
+
+    //     // 導出される値
+    //     $AB = $BF + $FA;
+    //     $BC = $BD + $DC;
+    //     $scale = ($size - 2 * $margin) / max($AB, $BC); // x=1 に相当する描画エリアでの単位長
+    //     $CEperEA = $this->simplify_fraction($DC*$BF, $BD*$FA);
+    //     $r_CE = $CEperEA['numerator'];  // CE:EA の整数比でのCE
+    //     $r_EA = $CEperEA['denominator'];    // CE:EA の整数比でのEA
+    //     $BDperDC = $this->simplify_fraction($BD, $DC);
+    //     $r_BD = $BDperDC['numerator'];  // BD:DC の整数比でのBD
+    //     $r_DC = $BDperDC['denominator'];    // BD:DC の整数比でのDC
+    //     $BFperFA = $this->simplify_fraction($BF, $FA);
+    //     $r_BF = $BFperFA['numerator'];  // BF:FA の整数比でのBF
+    //     $r_FA = $BFperFA['denominator'];    // BF:FA の整数比でのFA
+
+    //     /****** 各頂点の座標 *****/
+    //     $Ax = $AB * cos($theta_ABC);
+    //     $Ay = $AB * sin($theta_ABC);
+    //     $Bx = 0;
+    //     $By = 0;
+    //     $Cx = $BC;
+    //     $Cy = 0;
+    //     $Dx = $BD;  // BC上の点
+    //     $Dy = 0;
+    //     $Fx = $BF * cos($theta_ABC);   // AB上の点
+    //     $Fy = $BF * sin($theta_ABC);
+
+    //     // 直線ADが x = Ax になるときに注意。
+    //     if(abs($Ax - $Dx) < 10**(-10)) {
+    //         $Ox_ce_in = $Ax;
+    //         $Oy_ce_in = $Fy*($Cx - $Ax) / ($Cx - $Fx);
+    //     } else {
+    //         $Ox_ce_in = ($Fy*$Cx*($Ax - $Dx) + $Ay*$Dx*($Cx - $Fx)) / ($Ay*($Cx - $Fx) + $Fy*($Ax - $Dx)); // 三角形内部の点O（チェバ、内部）
+    //         $Oy_ce_in = ($Ay/($Ax - $Dx)) * ($Ox_ce_in - $Dx);
+    //     }
+    //     $Ex = ($Ay*$Cx/($Cx - $Ax)) * ($Ox_ce_in*($Cx - $Ax) / ($Oy_ce_in*($Cx - $Ax) + $Ay*$Ox_ce_in)); // CA上の点
+    //     $Ey = $Oy_ce_in * $Ex / $Ox_ce_in;
+
+    //     // 点Oが△ABCの外にあるときの点
+    //     $E2x = 2 * $Cx - $Ex;
+    //     $E2y = -$Ey;
+    //     $F2x = -$Fx;
+    //     $F2y = -$Fy;
+    //     $Ox_ce_out = 2 * $Dx - $Ox_ce_in;
+    //     $Oy_ce_out = -$Oy_ce_in;
+
+    //     // プロット用に書き換え（yの符号を逆にし、$scale倍する）。
+    //     $Ax = $Ax * $scale;
+    //     $Ay = -$Ay * $scale;
+    //     $Cx = $Cx * $scale;
+    //     $Dx = $Dx * $scale;
+    //     $Fx = $Fx * $scale;
+    //     $Fy = -$Fy * $scale;
+    //     $Ox_ce_in = $Ox_ce_in * $scale;
+    //     $Oy_ce_in = -$Oy_ce_in * $scale;
+    //     $Ex = $Ex * $scale;
+    //     $Ey = -$Ey * $scale;
+    //     $E2x = $E2x * $scale;
+    //     $E2y = -$E2y * $scale;
+    //     $F2x = $F2x * $scale;
+    //     $F2y = -$F2y * $scale;
+    //     $Ox_ce_out = $Ox_ce_out * $scale;
+    //     $Oy_ce_out = -$Oy_ce_out * $scale;
+
+
+    //     $vb_xfrom = -$margin;
+    //     $vb_height = -$Ay + 2 * $margin;
+    //     $vb_yfrom = -$vb_height + $margin;
+        
+    //     $plot_par_q = $plot_par_e = [
+    //         'vb_width' => $vb_width,
+    //         'vb_height' => $vb_height,
+    //         'vb_xfrom' => $vb_xfrom,
+    //         'vb_yfrom' => $vb_yfrom,
+    //     ];
+
+    //     // 共通の三角形
+    //     $plot_base = "
+    //         <!-- 三角形 -->
+    //         <path d=\"M{$Ax} {$Ay} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" />
+    //         <!-- 頂点 -->
+    //         <text x=\"" . $Ax - 5 . "\" y=\"" . $Ay - 5 . "\" font-weight=\"bold\" font-size=\"18\">A</text>
+    //         <text x=\"" . $Bx - 5 . "\" y=\"" . $By + 20 . "\" font-weight=\"bold\" font-size=\"18\">B</text>
+    //         <text x=\"" . $Cx - 5 . "\" y=\"" . $Cy + 20 . "\" font-weight=\"bold\" font-size=\"18\">C</text>
+    //         ";
+
+    //     // チェバの定理（点Oは三角形の内部）
+    //     $plot_ce_in = $plot_base . "
+    //         <!-- 頂点 -->
+    //         <text x=\"" . $Dx - 5 . "\" y=\"" . $Dy + 20 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+    //         <text x=\"" . $Ex + 10 . "\" y=\"" . $Ey + 10 . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+    //         <text x=\"" . $Fx - 15 . "\" y=\"" . $Fy . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+    //         <text x=\"" . $Ox_ce_in - 5 . "\" y=\"" . $Oy_ce_in - 10 . "\" font-weight=\"bold\" font-size=\"18\">O</text>
+    //         <!-- 補助線 -->
+    //         <line x1=\"{$Ax}\" y1=\"{$Ay}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"black\" stroke-width=\"1\" />
+    //         <line x1=\"{$Bx}\" y1=\"{$By}\" x2=\"{$Ex}\" y2=\"{$Ey}\" stroke=\"black\" stroke-width=\"1\" />
+    //         <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$Fx}\" y2=\"{$Fy}\" stroke=\"black\" stroke-width=\"1\" />
+    //     ";
+    //     $plot_ce_in_exp = $plot_ce_in . "
+    //         <!-- 三角形（色） -->
+    //         <path d=\"M{$Ox_ce_in} {$Oy_ce_in} L {$Ax} {$Ay} L {$Bx} {$By} Z\" fill=\"blue\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+    //         <path d=\"M{$Ox_ce_in} {$Oy_ce_in} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"red\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+    //         <path d=\"M{$Ox_ce_in} {$Oy_ce_in} L {$Cx} {$Cy} L {$Ax} {$Ay} Z\" fill=\"green\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+    //     ";
+
+    //     // チェバの定理（点Oは三角形の外部）
+    //     $plot_ce_out = $plot_base . "
+    //         <!-- 頂点 -->
+    //         <text x=\"" . $Dx - 5 . "\" y=\"" . $Dy + 20 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+    //         <text x=\"" . $E2x + 10 . "\" y=\"" . $E2y + 10 . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+    //         <text x=\"" . $F2x - 15 . "\" y=\"" . $F2y . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+    //         <text x=\"" . $Ox_ce_out - 5 . "\" y=\"" . $Oy_ce_out - 10 . "\" font-weight=\"bold\" font-size=\"18\">O</text>
+    //         <!-- 補助線 -->
+    //         <line x1=\"{$Ax}\" y1=\"{$Ay}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"black\" stroke-width=\"1\" />
+    //         <line x1=\"{$Bx}\" y1=\"{$By}\" x2=\"{$E2x}\" y2=\"{$E2y}\" stroke=\"black\" stroke-width=\"1\" />
+    //         <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$F2x}\" y2=\"{$F2y}\" stroke=\"black\" stroke-width=\"1\" />
+    //     ";
+    //     $plot_ce_out_exp = $plot_ce_out . "
+    //         <!-- 三角形（色） -->
+    //         <path d=\"M{$Ox_ce_out} {$Oy_ce_out} L {$Ax} {$Ay} L {$Bx} {$By} Z\" fill=\"blue\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+    //         <path d=\"M{$Ox_ce_out} {$Oy_ce_out} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"red\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+    //         <path d=\"M{$Ox_ce_out} {$Oy_ce_out} L {$Cx} {$Cy} L {$Ax} {$Ay} Z\" fill=\"green\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+    //     ";
+
+
+    //     // // 外心を加えた図
+    //     // $plot_O = $plot_base;
+    //     // $plot_O .= "
+    //     //     <!-- 頂点 -->
+    //     //     <text x=\"" . $Ox + 5 . "\" y=\"" . $Oy + 10 . "\" font-weight=\"bold\" font-size=\"18\">O</text>
+    //     //     <!-- 補助線 -->
+    //     //     <line x1=\"{$Ox}\" y1=\"{$Oy}\" x2=\"{$Ax}\" y2=\"{$Ay}\" stroke=\"black\" stroke-width=\"1\" />
+    //     //     <line x1=\"{$Ox}\" y1=\"{$Oy}\" x2=\"{$Bx}\" y2=\"{$By}\" stroke=\"black\" stroke-width=\"1\" />
+    //     //     <!-- 角度 -->
+    //     //     <path d=\"M " . $Cx -$ur * cos(2 * M_PI * $angle_ACB / 360) . " " . -$ur * sin(2 * M_PI * $angle_ACB / 360) . " A {$ur} {$ur}, 0, 0, 0, " . $Cx - $ur . " 0\" fill=\"transparent\" stroke=\"black\" stroke-width=\"2\" />   
+    //     //     <text x=\"" . $Cx - 2.5 * $ur . "\" y=\"" . -$ur / 2 . "\" font-weight=\"bold\" font-size=\"18\">{$angle_ACB}°</text>
+    //     //     <path d=\"M {$Bx} {$By} L " . $ur * cos($theta1) . " " . -$ur * sin($theta1) . " 
+    //     //         A {$ur} {$ur}, 0, 0, 0, " . $ur * cos(($theta1 + $theta2)/ 2) . " " . $ur * -sin(($theta1 + $theta2)/ 2) . " Z\" 
+    //     //         fill=\"blue\" fill-opacity=\"0.4\"/>   
+    //     // ";
+    //     // $plot_e2 = $plot_O . "
+    //     //     <!-- 外接円 -->
+    //     //     <circle cx=\"{$Ox}\" cy=\"{$Oy}\" r=\"" . $R * $scale . "\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />                
+    //     //     <!-- 角度 -->
+    //     //     <path d=\"M " . $Ox + $ur * cos($theta2) . " " . $Oy - $ur * sin($theta2) . " 
+    //     //         A {$ur} {$ur}, 0, 0, 0, " . $Ox - $ur * cos($theta1) . " " . $Oy + $ur * sin($theta1) . "\" 
+    //     //         fill=\"transparent\" stroke=\"black\" stroke-width=\"2\" />   
+    //     //     <text x=\"" . $Ox - 2.5 * $ur . "\" y=\"" . $Oy - $ur / 2 . "\" font-weight=\"bold\" font-size=\"18\">" . $angle_ACB * 2 . "°</text>
+    //     // ";
+
+    //     // // 内心を加えた図
+    //     // $plot_I = $plot_base;
+    //     // $plot_I .= "
+    //     //     <!-- 内接円 -->
+    //     //     <circle cx=\"{$Ix}\" cy=\"{$Iy}\" r=\"" . $r . "\" fill=\"none\" stroke=\"black\" stroke-width=\"1\" />                
+    //     //     <circle cx=\"{$Ix}\" cy=\"{$Iy}\" r=\"2\" fill=\"black\" stroke=\"black\" stroke-width=\"1\" />                
+    //     // ";
+    //     // $plot_e3 = $plot_I . "
+    //     //     <!-- 頂点 -->
+    //     //     <text x=\"" . $Ix + 5 . "\" y=\"" . $Iy + 10 . "\" font-weight=\"bold\" font-size=\"18\">I</text>
+    //     //     <text x=\"" . $Dx + 10 . "\" y=\"" . $Dy + 5 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+    //     //     <text x=\"" . $Ex - 15 . "\" y=\"" . $Ey - 10 . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+    //     //     <text x=\"" . $Fx - 5 . "\" y=\"" . $Fy + 20 . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+    //     //     <!-- 補助線 -->
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Ax}\" y2=\"{$Ay}\" stroke=\"black\" stroke-width=\"1\" />
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Bx}\" y2=\"{$By}\" stroke=\"black\" stroke-width=\"1\" />
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Cx}\" y2=\"{$Cy}\" stroke=\"black\" stroke-width=\"1\" />
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Cx}\" y2=\"{$Cy}\" stroke=\"black\" stroke-width=\"1\" />
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"blue\" stroke-width=\"2\" />
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Ex}\" y2=\"{$Ey}\" stroke=\"red\" stroke-width=\"2\" />
+    //     //     <line x1=\"{$Ix}\" y1=\"{$Iy}\" x2=\"{$Fx}\" y2=\"{$Fy}\" stroke=\"green\" stroke-width=\"2\" />
+    //     //     <!-- 三角形 -->
+    //     //     <path d=\"M{$Ax} {$Ay} L {$Ix} {$Iy} L {$Cx} {$Cy} Z\" fill=\"blue\" fill-opacity=\"0.2\"/>
+    //     //     <path d=\"M{$Ax} {$Ay} L {$Ix} {$Iy} L {$Bx} {$By} Z\" fill=\"red\" fill-opacity=\"0.2\"/>
+    //     //     <path d=\"M{$Bx} {$By} L {$Ix} {$Iy} L {$Cx} {$Cy} Z\" fill=\"green\" fill-opacity=\"0.2\"/>
+    //     // ";
+
+
+    //     // q：問、a：答、e：解説
+    //     // type・・・1:短文（数式なし or 部分的数式）、2:短文（全体的に数式）、3:複数行（htmlタグあり）、4:2行（変数あり）、5:グラフ描画
+    //         // [
+    //         //     'q_type' => 8,
+    //         //     'q' => "<div class=\"leading-[2]\">
+    //         //                 <p>BD : DC = {$r_BD} : {$r_DC}、BF : FA = {$r_BF} : {$r_FA} のとき、CE : EA を求めよ。</p>
+    //         //             </div>",
+    //         //     'a_type' => 2,
+    //         //     'a' => "{$r_CE} : {$r_EA}",
+    //         //     'e_type' => 8,
+    //         //     'e' => "<div class=\"leading-[3] mb-4\">
+    //         //                 <p class=\"text-center text-xl mb-4\">【解法１：チェバの定理】</p>
+    //         //                 <p>
+    //         //                     チェバの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                                
+    //         //                 </p>
+    //         //                 <p>
+    //         //                     \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \\frac{\,{$r_BD}\,}{\,{$r_DC}\,} \\times \mathrm{ \\frac{\,CE\,}{\,EA\,} } = 1 \).
+    //         //                     　整理すると、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+    //         //                     よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+    //         //                 </p>
+    //         //             </div>
+    //         //             <div class=\"leading-[2] mt-6\">
+    //         //                 <p class=\"text-center text-xl\">【解法２：チェバの定理の導出と同じ考え方】</p>
+    //         //                 <p>
+    //         //                     △ABC を、下図のように 
+    //         //                     <span class=\"bg-blue-200\">△OAB</span>、
+    //         //                     <span class=\"bg-red-200\">△OBC</span>、
+    //         //                     <span class=\"bg-green-200\">△OCA</span>　
+    //         //                     に分けて考える。
+    //         //                 </p>
+    //         //                 <p><span class=\"bg-blue-200\">△OAB</span> と <span class=\"bg-green-200\">△OCA</span> は、底辺 OA が共通で、高さの比が BD : DC なので、</p>
+    //         //                 <p><span class=\"underline\"><span class=\"bg-blue-200\">△OAB</span> ： <span class=\"bg-green-200\">△OCA</span> = BD : DC = {$r_BD} : {$r_DC}</span> である。</p>
+    //         //                 <p>同様に、OB を共通の底辺と見れば、<span class=\"underline\"><span class=\"bg-red-200\">△OBC</span> ： <span class=\"bg-blue-200\">△OAB</span> = CE : EA = {$r_CE} : {$r_EA}</span> 。</p>
+    //         //                 <p>OC を共通の底辺と見れば、<span class=\"underline\"><span class=\"bg-green-200\">△OCA</span> ： <span class=\"bg-red-200\">△OBC</span> = AF : FB = {$r_FA} : {$r_BF}</span> 。よって、</p>
+    //         //                 $$
+    //         //                     \\frac{\color{blue} \mathrm{\\triangle OAB}}{\color{green} \mathrm{\\triangle OCA}}
+    //         //                     \cdot \\frac{\color{red} \mathrm{\\triangle OBC}}{\color{blue} \mathrm{\\triangle OAB}}
+    //         //                     \cdot \\frac{\color{green} \mathrm{\\triangle OCA}}{\color{red} \mathrm{\\triangle OBC}}
+    //         //                     = 
+    //         //                     \\frac{\color{blue} \mathrm{BD}}{\color{green} \mathrm{DC}}
+    //         //                     \cdot \\frac{\color{red} \mathrm{CE}}{\color{blue} \mathrm{EA}}
+    //         //                     \cdot \\frac{\color{green} \mathrm{AF}}{\color{red} \mathrm{FB}}
+    //         //                     = 
+    //         //                     \\frac{\,{$r_BD}\,}{\,{$r_DC}\,}
+    //         //                     \\times \\frac{\color{red} \mathrm{CE}}{\color{blue} \mathrm{EA}}
+    //         //                     \\times \\frac{\,{$r_FA}\,}{\,{$r_BF}\,}
+    //         //                 $$
+    //         //                 <p>最左辺は約分すると打ち消し合うので、1 になる。これと中央の式を結んだものがチェバの定理である。</p>
+    //         //                 <p>
+    //         //                     さて、最左辺と最右辺に注目すれば、
+    //         //                     \(\displaystyle 1 = " . $this->fracnum_to_str($r_EA, $r_CE, "", 1) . "
+    //         //                     \\times \\frac{\color{red} \mathrm{CE}}{\color{blue} \mathrm{EA}}\,\)
+    //         //                     なので、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+    //         //                     よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+    //         //                 </p>
+    //         //                 <p>
+    //         //             </div>
+    //         //             ",
+    //         //     'pq' => $plot_ce_in,
+    //         //     'pe' => $plot_ce_in_exp,
+    //         // ],
+    //     $questions = [
+    //         // [
+    //         //     'q_type' => 8,
+    //         //     'q' => "<div class=\"leading-[2]\">
+    //         //                 <p>BD : DC = {$r_BD} : {$r_DC}、BF : FA = {$r_BF} : {$r_FA} のとき、CE : EA を求めよ。</p>
+    //         //             </div>",
+    //         //     'a_type' => 2,
+    //         //     'a' => "{$r_CE} : {$r_EA}",
+    //         //     'e_type' => 8,
+    //         //     'e' => "<div class=\"leading-[3] mb-4 text-xl\">
+    //         //                 <p class=\"text-center text-xl mb-4\">【解法１：チェバの定理をそのまま適用する】</p>
+    //         //                 <p>
+    //         //                     チェバの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                                
+    //         //                 </p>
+    //         //                 <p>
+    //         //                     \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \\frac{\,{$r_BD}\,}{\,{$r_DC}\,} \\times \mathrm{ \\frac{\,CE\,}{\,EA\,} } = 1 \).
+    //         //                     　整理すると、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+    //         //                     よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+    //         //                 </p>
+    //         //             </div>
+    //         //             <div class=\"leading-[2] mt-6 text-xl\">
+    //         //                 <p class=\"text-center text-xl\">【解法２：チェバの定理の導出に沿って考える】</p>
+    //         //                 <p>面倒かもしれないが、定理の導出に沿って考えることに慣れておくと、様々な形に対応できるようになるので紹介しておこう。</p>
+    //         //                 <p>
+    //         //                     △ABC を、下図のように 
+    //         //                     <span class=\"bg-blue-200\">△OAB</span>、
+    //         //                     <span class=\"bg-red-200\">△OBC</span>、
+    //         //                     <span class=\"bg-green-200\">△OCA</span>　
+    //         //                     に分けて、それぞれ \({\color{blue} S_1}, {\color{red} S_2}, {\color{green} S_3}\) とする。
+    //         //                 </p>
+    //         //                 <p>
+    //         //                     \({\color{blue} S_1},\,{\color{green} S_3}\) は、底辺 OA が共通で、高さの比が BD : DC なので、
+    //         //                     \({\color{blue} S_1} : {\color{green} S_3} = \mathrm{BD : DC} = {$r_BD} : {$r_DC}\) （①）。
+    //         //                 </p>
+    //         //                 <p>同様に、\({\color{red} S_2},\,{\color{blue} S_1}\) は OB が共通の底辺なので、\({\color{red} S_2} : {\color{blue} S_1} = \mathrm{CE : EA}\)（②）。</p>
+    //         //                 <p>\({\color{green} S_3},\,{\color{red} S_2}\) は OC が共通の底辺なので、\({\color{green} S_3} : {\color{red} S_2} = \mathrm{AF : FB} = {$r_FA} : {$r_BF}\)（③）。① ② ③ より、</p>
+    //         //                 $$
+    //         //                     \\frac{\,\color{blue} S_1\,}{\,\color{green} S_3\,}
+    //         //                     \cdot \\frac{\,\color{red} S_2\,}{\,\color{blue} S_1\,}
+    //         //                     \cdot \\frac{\,\color{green} S_3\,}{\,\color{red} S_2\,}
+    //         //                     = \mathrm{ \\frac{BD}{DC} \cdot \\frac{CE}{EA} \cdot \\frac{AF}{FB} }
+    //         //                     = 
+    //         //                     \\frac{\,{$r_BD}\,}{\,{$r_DC}\,}
+    //         //                     \\times \mathrm{\\frac{CE}{EA}}
+    //         //                     \\times \\frac{\,{$r_FA}\,}{\,{$r_BF}\,}
+    //         //                 $$
+    //         //                 <p>最左辺は約分すると打ち消し合うので 1 になる（これと中央の式を結んだものがチェバの定理である）。</p>
+    //         //                 <p class=\"my-2\">
+    //         //                     さて、最左辺と最右辺に注目すれば、
+    //         //                     \(\displaystyle 1 = " . $this->fracnum_to_str($r_EA, $r_CE, "", 1) . "
+    //         //                     \\times \mathrm{\\frac{CE}{EA}}\,\)
+    //         //                     なので、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+    //         //                     よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+    //         //                 </p>
+    //         //             </div>
+    //         //             ",
+    //         //     'pq' => $plot_ce_in,
+    //         //     'pe' => $plot_ce_in_exp,
+    //         // ],
+    //         [
+    //             'q_type' => 8,
+    //             'q' => "<div class=\"leading-[2]\">
+    //                         <p>BD : DC = {$r_BD} : {$r_DC}、BF : FA = {$r_BF} : {$r_FA} のとき、CE : EA を求めよ。</p>
+    //                     </div>",
+    //             'a_type' => 2,
+    //             'a' => "{$r_CE} : {$r_EA}",
+    //             'e_type' => 8,
+    //             'e' => "<div class=\"leading-[3] mb-4 text-xl\">
+    //                         <p class=\"text-center text-xl mb-4\">【解法１：チェバの定理をそのまま適用する】</p>
+    //                         <p>
+    //                             チェバの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                                
+    //                         </p>
+    //                         <p>
+    //                             \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \\frac{\,{$r_BD}\,}{\,{$r_DC}\,} \\times \mathrm{ \\frac{\,CE\,}{\,EA\,} } = 1 \).
+    //                             　整理すると、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+    //                             よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+    //                         </p>
+    //                     </div>
+    //                     <div class=\"leading-[2] mt-6 text-xl\">
+    //                         <p class=\"text-center text-xl\">【解法２：チェバの定理の導出に沿って考える】</p>
+    //                         <p>面倒かもしれないが、定理の導出に沿って考えることに慣れておくと、様々な形に対応できるようになるので紹介しておこう。</p>
+    //                         <p>
+    //                             △ABC を、下図のように 
+    //                             <span class=\"bg-blue-200\">△OAB</span>、
+    //                             <span class=\"bg-red-200\">△OBC</span>、
+    //                             <span class=\"bg-green-200\">△OCA</span>　
+    //                             に分けて、それぞれ \({\color{blue} S_1}, {\color{red} S_2}, {\color{green} S_3}\) とする。
+    //                         </p>
+    //                         <p>
+    //                             \({\color{blue} S_1},\,{\color{green} S_3}\) は、底辺 OA が共通で、高さの比が BD : DC なので、
+    //                             \({\color{blue} S_1} : {\color{green} S_3} = \mathrm{BD : DC} = {$r_BD} : {$r_DC}\) （①）。
+    //                         </p>
+    //                         <p>同様に、\({\color{red} S_2},\,{\color{blue} S_1}\) は OB が共通の底辺なので、\({\color{red} S_2} : {\color{blue} S_1} = \mathrm{CE : EA}\)（②）。</p>
+    //                         <p>\({\color{green} S_3},\,{\color{red} S_2}\) は OC が共通の底辺なので、\({\color{green} S_3} : {\color{red} S_2} = \mathrm{AF : FB} = {$r_FA} : {$r_BF}\)（③）。① ② ③ より、</p>
+    //                         $$
+    //                             \\frac{\,\color{blue} S_1\,}{\,\color{green} S_3\,}
+    //                             \cdot \\frac{\,\color{red} S_2\,}{\,\color{blue} S_1\,}
+    //                             \cdot \\frac{\,\color{green} S_3\,}{\,\color{red} S_2\,}
+    //                             = \mathrm{ \\frac{BD}{DC} \cdot \\frac{CE}{EA} \cdot \\frac{AF}{FB} }
+    //                             = 
+    //                             \\frac{\,{$r_BD}\,}{\,{$r_DC}\,}
+    //                             \\times \mathrm{\\frac{CE}{EA}}
+    //                             \\times \\frac{\,{$r_FA}\,}{\,{$r_BF}\,}
+    //                         $$
+    //                         <p>最左辺は約分すると打ち消し合うので 1 になる（これと中央の式を結んだものがチェバの定理である）。</p>
+    //                         <p class=\"my-2\">
+    //                             さて、最左辺と最右辺に注目すれば、
+    //                             \(\displaystyle 1 = " . $this->fracnum_to_str($r_EA, $r_CE, "", 1) . "
+    //                             \\times \mathrm{\\frac{CE}{EA}}\,\)
+    //                             なので、\(\displaystyle \mathrm{ \\frac{\,CE\,}{\,EA\,} } = " . $this->fracnum_to_str($r_CE, $r_EA, "", 1) . "\)。
+    //                             よって、\(\mathrm{CE : EA} = {$r_CE} : {$r_EA}\).
+    //                         </p>
+    //                     </div>
+    //                     ",
+    //             'pq' => $plot_ce_out,
+    //             'pe' => $plot_ce_out_exp,
+    //         ],
+    //         // [
+    //         //     'q_type' => 8,
+    //         //     'q' => "<div class=\"leading-[2]\">
+    //         //                 <p>下図にて、点 O は △ABC の外心である。∠ACB = {$angle_ACB}° のとき、<span class=\"bg-blue-200\">∠OBA </span>は何度か。</p>
+    //         //             </div>",
+    //         //     'a_type' => 2,
+    //         //     'a' => ($a2 - $a1) / 2 . "^{\circ}",
+    //         //     'e_type' => 8,
+    //         //     'e' => "<div class=\"leading-[2] mb-4\">
+    //         //                 <p>外心は外接円の中心である。中心角は円周角の２倍なので、∠AOB = 2 × ∠ACB = " . 2 * $angle_ACB . "°.</p>
+    //         //                 <p>△AOB について、外接円の半径は等しいから OA = OB。よって △AOB は二等辺三角形であり、</p>
+    //         //                 <p>∠OAB = ∠OBA。内角の和は 180° なので、2 × ∠OBA + " . 2 * $angle_ACB . "° = 180°. よって、∠OBA = " . ($a2 - $a1) / 2 . "°.</p>
+    //         //             </div>
+    //         //             ",
+    //         //     'pq' => $plot_O,
+    //         //     'pe' => $plot_e2,
+    //         // ],
+    //         // [
+    //         //     'q_type' => 8,
+    //         //     'q' => "<div class=\"leading-[2]\">
+    //         //                 <p>下図の △ABC の面積が \(\displaystyle {$S_ABC_I} \,\mathrm{cm}^2\) で、AB = {$c_val} cm、</p>
+    //         //                 <p>BC = {$a_val} cm、CA = {$b_val} cm とする。内接円の半径を求めよ。</p>
+    //         //             </div>",
+    //         //     'a_type' => 2,
+    //         //     'a' => "{$r_val}\,\mathrm{cm}",
+    //         //     'e_type' => 8,
+    //         //     'e' => "<div class=\"leading-[2] mb-4\">
+    //         //                 <p>内接円の中心（内心）を I とする。下図のように、内心 I から各辺に下ろした垂線との交点を、</p>
+    //         //                 <p>それぞれ D、E、F とする。これらの垂線は内接円の半径（\(r\) とする）に等しい。よって、</p>
+    //         //                 <p>
+    //         //                     下図のように △ABC を分割して考えると、△ABC 
+    //         //                     = <span class=\"bg-blue-200\">△CIA</span>
+    //         //                     + <span class=\"bg-red-200\">△AIB</span>
+    //         //                     + <span class=\"bg-green-200\">△BIC</span>
+    //         //                      であるから、
+    //         //                 </p>
+    //         //                 \[
+    //         //                     \\begin{aligned}
+    //         //                         \\triangle \mathrm{ABC}
+    //         //                             &=  \\left(\\frac{1}{\,2\,} \mathrm{AC} \\times \mathrm{DI} \\right)
+    //         //                                 + \\left(\\frac{1}{\,2\,} \mathrm{AB} \\times \mathrm{EI} \\right)
+    //         //                                 + \\left(\\frac{1}{\,2\,} \mathrm{BC} \\times \mathrm{FI} \\right) \\\\
+    //         //                             &=  \\left(\\frac{1}{\,2\,} \mathrm{AC} \\times r \\right)
+    //         //                                 + \\left(\\frac{1}{\,2\,} \mathrm{AB} \\times r \\right)
+    //         //                                 + \\left(\\frac{1}{\,2\,} \mathrm{BC} \\times r \\right) \\\\
+    //         //                             &= \\frac{1}{\,2\,} (\mathrm{AC} + \mathrm{AB} + \mathrm{BC})\,r \\\\
+    //         //                             &= \\frac{r}{\,2\,} \\times ({$b_val} + {$c_val} + {$a_val}) 
+    //         //                                 = \\frac{r}{\,2\,} \\times {$perimeter_val} 
+    //         //                                 = {$r_eff_str}
+    //         //                     \\end{aligned}
+    //         //                 \]
+    //         //             </div>
+    //         //             <p>
+    //         //                 問題文より \(\displaystyle \\triangle \mathrm{ABC} = {$S_ABC_I} \,\mathrm{cm}^2\) なので、\(\displaystyle {$r_eff_str} = {$S_ABC_I}\).
+    //         //                 よって、\(\displaystyle r = {$r_val} \,\mathrm{cm}\).
+    //         //             </p>
+    //         //             ",
+    //         //     'pq' => $plot_I,
+    //         //     'pe' => $plot_e3,
+    //         // ],
+    //     ];
+    //     $q_index = rand(0,count($questions)-1);
+    //     $question = $questions[$q_index];
+
+    //     $plot_con_q = $question['pq'];
+    //     $plot_con_e = $question['pe'];
+    //     return compact('question','plot_par_q','plot_con_q','plot_par_e','plot_con_e');
+    // }
 
     // 共分散（数ⅠＡ）
     public function h_math_covariance() {

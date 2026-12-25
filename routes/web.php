@@ -665,6 +665,8 @@ Route::get('workbook/trigonometric_ratio_relation', [WorkbookController::class, 
 ->middleware(['auth', 'verified'])->name('workbook.trigonometric_ratio_relation');
 Route::get('workbook/h_math_triangle_centers', [WorkbookController::class, 'h_math_triangle_centers'])
 ->middleware(['auth', 'verified'])->name('workbook.h_math_triangle_centers');
+Route::get('workbook/h_math_menelaus_ceva', [WorkbookController::class, 'h_math_menelaus_ceva'])
+->middleware(['auth', 'verified'])->name('workbook.h_math_menelaus_ceva');
 Route::get('workbook/h_math_covariance', [WorkbookController::class, 'h_math_covariance'])
 ->middleware(['auth', 'verified'])->name('workbook.h_math_covariance');
 Route::get('workbook/h_math_log', [WorkbookController::class, 'h_math_log'])
