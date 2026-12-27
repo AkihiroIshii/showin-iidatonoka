@@ -16851,8 +16851,8 @@ class WorkbookController extends Controller
     // $BD = 3; $DC = 5; $ang_ABC = 60;
         $theta_ABC = 2 * M_PI * $ang_ABC/360;    // BCとBAのなす角（30～70°⇒ラジアン）
 
-        $q_idx = rand(0, 1);    // 問題番号を選ぶ
-    // $q_idx = 1;
+        $q_idx = rand(0, 2);    // 問題番号を選ぶ
+    // $q_idx = 2;
         switch ($q_idx) {
             case 0: // チェバの定理（点Oは三角形の内部）
                 $BD = rand(2, 5);
@@ -16953,29 +16953,91 @@ class WorkbookController extends Controller
                 $Lx = $Ax * (($Ex - $Cx) / ($Ex - $Ax));
                 $Ly = $Ay * (($Ex - $Cx) / ($Ex - $Ax));
                 break;
+
+            case 2: // メネラウスの定理
+                $BC = rand(2, 5);
+                $CD = rand(2, 5);
+                $BD = $BC + $CD;
+                $BF = rand(2, 5);
+                $FA = rand(2, 5);
+                $AB = $BF + $FA;
+
+                /****** 各頂点の座標 *****/
+                $Ax = $AB * cos($theta_ABC);
+                $Ay = $AB * sin($theta_ABC);
+                $Bx = 0;
+                $By = 0;
+                $Cx = $BC;
+                $Cy = 0;
+                $Dx = $BD;
+                $Dy = 0;
+                $Fx = $BF * cos($theta_ABC);   // AB上の点
+                $Fy = $BF * sin($theta_ABC);
+
+                $scale = ($size - 2 * $margin) / max($AB, $BD); // x=1 に相当する描画エリアでの単位長
+                $CEperEA = $this->simplify_fraction($CD*$BF, $BD*$FA);
+                $r_CE = $CEperEA['numerator'];  // CE:EA の整数比でのCE
+                $r_EA = $CEperEA['denominator'];    // CE:EA の整数比でのEA
+                $BCperCD = $this->simplify_fraction($BC, $CD);
+                $r_BC = $BCperCD['numerator'];  // BD:DC の整数比でのBD
+                $r_CD = $BCperCD['denominator'];    // BD:DC の整数比でのDC
+                $r_BD = $r_BC + $r_CD;
+                $BFperFA = $this->simplify_fraction($BF, $FA);
+                $r_BF = $BFperFA['numerator'];  // BF:FA の整数比でのBF
+                $r_FA = $BFperFA['denominator'];    // BF:FA の整数比でのFA
+
+                $Ex = $Ax + ($Cx - $Ax) * ($r_EA / ($r_CE + $r_EA)); // CA上の点
+                $Ey = $Ay * (1 - $r_EA / ($r_CE + $r_EA));
+                $Kx = $Fx * ($BC / $BD);
+                $Ky = $Fy * ($BC / $BD);
+
+                break;
         }
 
-        // プロット用に書き換え（$scale倍する）。
-        $Ax = $Ax * $scale;
-        $Ay = $Ay * $scale;
-        $Cx = $Cx * $scale;
-        $Dx = $Dx * $scale;
-        $Ex = $Ex * $scale;
-        $Ey = $Ey * $scale;
-        $Fx = $Fx * $scale;
-        $Fy = $Fy * $scale;
-        $Ox = $Ox * $scale;
-        $Oy = $Oy * $scale;
 
         switch ($q_idx) {
             case 0: // チェバの定理（点Oは三角形の内部）
+                // プロット用に書き換え（$scale倍する）。
+                $Ax = $Ax * $scale;
+                $Ay = $Ay * $scale;
+                $Cx = $Cx * $scale;
+                $Dx = $Dx * $scale;
+                $Ex = $Ex * $scale;
+                $Ey = $Ey * $scale;
+                $Fx = $Fx * $scale;
+                $Fy = $Fy * $scale;
+                $Ox = $Ox * $scale;
+                $Oy = $Oy * $scale;
                 break;
             case 1: // チェバの定理（点Oは三角形の外部）
                 // プロット用に書き換え（$scale倍する）。
+                $Ax = $Ax * $scale;
+                $Ay = $Ay * $scale;
+                $Cx = $Cx * $scale;
+                $Dx = $Dx * $scale;
+                $Ex = $Ex * $scale;
+                $Ey = $Ey * $scale;
+                $Fx = $Fx * $scale;
+                $Fy = $Fy * $scale;
+                $Ox = $Ox * $scale;
+                $Oy = $Oy * $scale;
                 $Kx = $Kx * $scale;
                 $Ky = $Ky * $scale;
                 $Lx = $Lx * $scale;
                 $Ly = $Ly * $scale;
+                break;
+            case 2: // メネラウスの定理
+                // プロット用に書き換え（$scale倍する）。
+                $Ax = $Ax * $scale;
+                $Ay = $Ay * $scale;
+                $Cx = $Cx * $scale;
+                $Dx = $Dx * $scale;
+                $Ex = $Ex * $scale;
+                $Ey = $Ey * $scale;
+                $Fx = $Fx * $scale;
+                $Fy = $Fy * $scale;
+                $Kx = $Kx * $scale;
+                $Ky = $Ky * $scale;
                 break;
         }
 
@@ -16992,6 +17054,12 @@ class WorkbookController extends Controller
                 $vb_height = ($Ay - min($Fy, $Ey)) + 2 * $margin;
                 $vb_yfrom = -$Ay - $margin;
                 break;
+            case 2: // メネラウスの定理
+                $vb_width = max($Ax, $Dx) + 2 * $margin;
+                $vb_xfrom = -$margin;
+                $vb_height = $Ay + 2 * $margin;
+                $vb_yfrom = -$Ay - $margin;                
+                break;
         }
         
         $plot_par_q = $plot_par_e = [
@@ -17005,14 +17073,17 @@ class WorkbookController extends Controller
         $Ay = -$Ay;
         $Ey = -$Ey;
         $Fy = -$Fy;
-        $Oy = -$Oy;
         switch ($q_idx) {
             case 0: // チェバの定理（点Oは三角形の内部）
+                $Oy = -$Oy;
                 break;
             case 1: // チェバの定理（点Oは三角形の外部）
                 $Ky = -$Ky;
                 $Ly = -$Ly;
+                $Oy = -$Oy;
                 break;
+            case 2: // メネラウスの定理
+                $Ky = -$Ky;
         }
 
         // 共通の三角形
@@ -17025,13 +17096,20 @@ class WorkbookController extends Controller
                     <line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"8\"
                         stroke=\"red\" stroke-width=\"2\" />
                 </pattern>
+                <pattern id=\"blueHatch\"
+                        patternUnits=\"userSpaceOnUse\"
+                        width=\"8\" height=\"8\"
+                        patternTransform=\"rotate(-45)\">
+                    <line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"8\"
+                        stroke=\"blue\" stroke-width=\"2\" />
+                </pattern>
             </defs>
             <!-- 三角形 -->
             <path d=\"M{$Ax} {$Ay} L {$Bx} {$By} L {$Cx} {$Cy} Z\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" />
             <!-- 頂点 -->
             <text x=\"" . $Ax - 5 . "\" y=\"" . $Ay - 5 . "\" font-weight=\"bold\" font-size=\"18\">A</text>
             <text x=\"" . $Bx - 20 . "\" y=\"" . $By + 5 . "\" font-weight=\"bold\" font-size=\"18\">B</text>
-            <text x=\"" . $Cx + 10 . "\" y=\"" . $Cy + 5 . "\" font-weight=\"bold\" font-size=\"18\">C</text>
+            <text x=\"" . $Cx + 5 . "\" y=\"" . $Cy + 20 . "\" font-weight=\"bold\" font-size=\"18\">C</text>
             ";
 
         switch ($q_idx) {
@@ -17208,7 +17286,63 @@ class WorkbookController extends Controller
                             </p>
                         </div>";
                 break;
-        }
+
+            case 2: // メネラウスの定理
+                $plot_q = $plot_base . "
+                    <!-- 頂点 -->
+                    <text x=\"" . $Dx - 5 . "\" y=\"" . $Dy + 20 . "\" font-weight=\"bold\" font-size=\"18\">D</text>
+                    <text x=\"" . $Ex + 10 . "\" y=\"" . $Ey . "\" font-weight=\"bold\" font-size=\"18\">E</text>
+                    <text x=\"" . $Fx - 15 . "\" y=\"" . $Fy . "\" font-weight=\"bold\" font-size=\"18\">F</text>
+                    <!-- 補助線 -->
+                    <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$Dx}\" y2=\"{$Dy}\" stroke=\"black\" stroke-width=\"1\" />
+                    <line x1=\"{$Dx}\" y1=\"{$Dy}\" x2=\"{$Fx}\" y2=\"{$Fy}\" stroke=\"black\" stroke-width=\"1\" />
+                ";
+                $plot_e = $plot_q . "
+                    <!-- 補助線 -->
+                    <text x=\"" . $Kx - 15 . "\" y=\"" . $Ky . "\" font-weight=\"bold\" font-size=\"18\">K</text>
+                    <line x1=\"{$Cx}\" y1=\"{$Cy}\" x2=\"{$Kx}\" y2=\"{$Ky}\" stroke=\"black\" stroke-width=\"1\" stroke-dasharray=\"4\" />
+                    <!-- 三角形（色） -->
+                    <path d=\"M{$Ax} {$Ay} L {$Ex} {$Ey} L {$Fx} {$Fy} Z\" fill=\"blue\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                    <path d=\"M{$Ax} {$Ay} L {$Cx} {$Cy} L {$Kx} {$Ky} Z\" fill=\"url(#blueHatch)\" stroke=\"blue\" stroke-width=\"2\" />
+                    <path d=\"M{$Bx} {$By} L {$Cx} {$Cy} L {$Kx} {$Ky} Z\" fill=\"red\" fill-opacity=\"0.2\" stroke=\"black\" stroke-width=\"2\" />
+                    <path d=\"M{$Bx} {$By} L {$Dx} {$Dy} L {$Fx} {$Fy} Z\" fill=\"url(#redHatch)\" stroke=\"red\" stroke-width=\"2\" />
+                ";
+
+                $q = "<div class=\"leading-[2]\">
+                        <p>AF : FB = {$r_FA} : {$r_BF}、AE : EC = {$r_EA} : {$r_CE} のとき、BC : CD を求めよ。</p>
+                    </div>";
+                $ans = "{$r_BC} : {$r_CD}";
+                $exp = "<div class=\"leading-[3] mb-4 text-xl\">
+                            <p class=\"text-center text-xl mb-4\">【解法１：メネラウスの定理をそのまま適用する】</p>
+                            <p>
+                                メネラウスの定理より、\(\displaystyle \mathrm{ \\frac{\,AF\,}{\,FB\,} \\frac{\,BD\,}{\,DC\,} \\frac{\,CE\,}{\,EA\,} } = 1 \) が成り立つので、既知の比率を代入して、
+                            </p>
+                            <p>
+                                \(\displaystyle \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \\times \mathrm{ \\frac{\,BD\,}{\,DC\,} } \\times \\frac{\,{$r_CE}\,}{\,{$r_EA}\,} = 1 \).
+                                　整理すると、\(\displaystyle \mathrm{ \\frac{\,BD\,}{\,DC\,} } = " . $this->fracnum_to_str($r_BD, $r_CD, "", 1) . "\)。
+                                よって、\(\mathrm{BC : CD} = {$r_BC} : {$r_CD}\).
+                            </p>
+                        </div>
+                        <div class=\"leading-[2] mt-6 text-xl\">
+                            <p class=\"text-center text-xl\">【解法２：メネラウスの定理の導出に沿って考える】</p>
+                            <p>面倒かもしれないが、定理の導出に沿って考えることに慣れておくと、様々な形に対応できるようになるので紹介しておこう。</p>
+                            <p>下図のように DF と平行な補助線 CK を引く。すると、２種類の相似な三角形があることがわかる。</p>
+                            <p class=\"my-3\">まず、<span class=\"bg-blue-200\">△AFE</span> ∽ <span class=\"text-blue-700\">△AKC</span> より、AF : FK = AE : EC。よって、\(\displaystyle \mathrm{ FK = \\frac{\,AF \cdot EC\,}{AE} }\)（①）。</p>
+                            <p class=\"my-3\">次に、<span class=\"bg-red-200\">△BCK</span> ∽ <span class=\"text-red-500\">△BDF</span> より、BF : FK = BD : DC。よって、\(\displaystyle \mathrm{ FK = \\frac{\,BF \cdot DC\,}{BD} }\)（②）。</p>
+                            <p>
+                                ① ② より、\(\displaystyle \mathrm{ \\frac{\,AF \cdot EC\,}{AE} = \\frac{\,BF \cdot DC\,}{BD}}\)。
+                                よって、\(\displaystyle \mathrm{ \\frac{\,AF \cdot EC \cdot BD\,}{\,AE \cdot BF \cdot DC\,}} = 1\)。
+                            <p>
+                            <p>これを覚えやすい順番（A → F → B → D → C → E → A）に書き換えたものが、メネラウスの定理である。</p>
+                            $$ \mathrm{ \\frac{AF}{FB} \cdot \\frac{BD}{DC} \cdot \\frac{CE}{EA} } = 1 $$
+                            <p>
+                                既知の比率を代入すれば、\(\displaystyle \mathrm{ \\frac{\,{$r_FA}\,}{\,{$r_BF}\,} \cdot \\frac{BD}{DC} \cdot \\frac{\,{$r_CE}\,}{\,{$r_EA}\,} } = 1 \)
+                                なので、\(\displaystyle \mathrm{ \\frac{\,BD\,}{\,DC\,} } = " . $this->fracnum_to_str($r_BD, $r_CD, "", 1) . "\)。
+                                よって、\(\mathrm{BC : CD} = {$r_BC} : {$r_CD}\).
+                            </p>
+                        </div>";
+                break;
+                }
 
 
         // // 外心を加えた図
