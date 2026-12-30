@@ -34,7 +34,7 @@
                         <x-input-error :messages="$errors->get('year')" class="mt-2" />
                         <label for="year" class="font-semibold mt-4">過去問年度</label>
                         @php
-                            $years = ['2026','2025','2024','2023','2022','なが模試 第2回','なが模試 第3回','なが模試 第4回','なが模試 第5回','なが模試 第6回','なが模試 第7回','なが模試 第8回'];
+                            $years = ['2026','2025','2024','2023','2022','2021','2020','2019','なが模試 第2回','なが模試 第3回','なが模試 第4回','なが模試 第5回','なが模試 第6回','なが模試 第7回','なが模試 第8回'];
                         @endphp
                         <select type="string" name="year" class="w-auto py-2 border border-gray-300 rounded-md" id="year">
                             <option value="">選択してください。</option>
